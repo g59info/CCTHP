@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マレビトと100体の人形｜ゲームサイト</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=Shippori+Mincho+B1:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--bk:#0d0707;--bk2:#170e0d;--red:#d6101e;--red2:#ff3b45;--paper:#f1e9e4;--ink:#1a1212;--mute:#b3a6a2;--line:rgba(241,233,228,.16);--min:'Shippori Mincho B1',serif;--sans:'Noto Sans JP',sans-serif;--num:'Inter Tight','Noto Sans JP',sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bk);color:var(--paper);font:16px/1.8 var(--sans);overflow-x:clip;font-feature-settings:"palt"}
+body::after{content:"";position:fixed;inset:0;background:url(img/grain.png);mix-blend-mode:overlay;opacity:.45;pointer-events:none;z-index:90}
+img{display:block;max-width:100%;height:auto}
+[hidden]{display:none!important}
+button,input,select{font:inherit}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:0 20px;border:0;background:var(--red);color:#fff;font:700 17px/1.2 var(--sans);letter-spacing:.08em;cursor:pointer;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn.sub{background:transparent;border:1px solid var(--paper);color:var(--paper)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.opt:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:40;background:rgba(13,7,7,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .in{max-width:620px;margin:0 auto;height:58px;display:flex;align-items:center;gap:12px;padding:0 14px}
+header .lg img{height:36px;width:auto}
+header .lbl{flex:1;font:800 14px/1.2 var(--min);color:var(--mute);letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{min-height:44px;min-width:44px;padding:0 14px;border:0;font:700 14px/1 var(--sans);cursor:pointer;letter-spacing:.06em}
+header .hb{background:var(--red);color:#fff}
+header .mb{background:transparent;color:var(--paper);border:1px solid var(--line)}
+</style>
+<header><div class="in">
+<a class="lg" href="#" aria-label="ゲームに戻る"><img src="img/title_white.png" alt="マレビトと100体の人形" width="47" height="36"></a>
+<p class="lbl" id="lbl"></p>
+<button class="hb" type="button" id="hintBtn">ヒント</button>
+<button class="mb" type="button" id="menuBtn" aria-haspopup="dialog">メニュー</button>
+</div></header>
+
+<style>
+main{max-width:620px;margin:0 auto;padding:22px 16px 120px}
+.kv{margin:-22px -16px 22px}
+.chap{display:inline-block;font:700 12px/1 var(--num);letter-spacing:.1em;padding:5px 8px;background:var(--red);color:var(--bk)}
+h1.t{font:800 30px/1.3 var(--min);margin:10px 0 22px;letter-spacing:.03em}
+.story{display:flex;flex-direction:column;gap:14px}
+.nar{font:500 17px/2 var(--min);letter-spacing:.04em;margin:0}
+.nar em{font-style:normal;color:var(--red2);font-weight:800}
+.say{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
+.say img{width:56px;height:56px;border-radius:50%;background:var(--paper);border:2px solid var(--red)}
+.say img.sil{filter:brightness(0) contrast(1);background:#3a2a28}
+.say div{background:var(--paper);color:var(--ink);padding:12px 16px;font-size:16px;line-height:1.75}
+.say div b{display:block;font-size:12px;color:#7a6c68;letter-spacing:.08em;margin-bottom:2px}
+.mail{background:#ebe6dc;color:var(--ink);padding:16px 18px;transform:rotate(-1deg);box-shadow:0 14px 30px rgba(0,0,0,.5);margin:4px 6px}
+.mail small{display:block;font:700 12px/1 var(--num);color:#6a605c;border-bottom:1px solid #6a605c;padding-bottom:7px;margin-bottom:10px;letter-spacing:.06em}
+.mail p{margin:0}
+.mail strong{display:block;font:900 26px/1.3 var(--sans);color:#c10f1a;letter-spacing:.12em;margin-top:8px}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradient(rgba(13,7,7,0),rgba(13,7,7,.96) 30%);padding:28px 16px calc(16px + env(safe-area-inset-bottom))}
+.foot .btn{max-width:588px;margin:0 auto}
+</style>
+<main id="app" aria-live="polite"></main>
+<div class="foot" id="foot" hidden><button class="btn" type="button" id="footBtn">次へ</button></div>
+
+<style>
+.task{border:1px dashed var(--mute);padding:16px 18px;margin:0 0 18px;font-size:15px;line-height:1.85;color:#e7ddd9}
+.task b{color:#fff}
+.ask{font:800 22px/1.6 var(--min);margin:6px 0 18px;letter-spacing:.03em}
+.prompt{font:800 clamp(16px,4.8vw,20px)/1.6 var(--min);text-align:center;padding:16px 10px;background:var(--bk2);border:1px solid var(--line);margin:0 0 18px;letter-spacing:.04em;white-space:nowrap}
+.prompt .blank{display:inline-block;width:2.8em;border-bottom:2px solid var(--paper);margin:0 .3em;vertical-align:-.1em}
+.box{background:var(--bk2);border:1px solid var(--line);padding:18px}
+.box h2{font:800 18px/1.3 var(--min);margin:0 0 12px;text-align:center}
+.box input,.box select{width:100%;min-height:52px;padding:0 14px;font-size:16px;background:var(--paper);color:var(--ink);border:0;border-radius:0}
+.box .btn{margin-top:12px}
+.msg{min-height:1.6em;margin:12px 0 0;font-size:15px;text-align:center;color:var(--mute)}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;background:var(--paper);color:var(--ink);border:2px solid transparent;cursor:pointer;font-weight:700;text-align:left}
+.opt[aria-checked=true]{border-color:var(--red);background:#fff}
+.opt i{width:20px;height:20px;border-radius:50%;border:2px solid #7a6c68;flex:none}
+.opt[aria-checked=true] i{border:6px solid var(--red)}
+.phr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 6px;font:800 18px/1.4 var(--min)}
+.phr label{display:flex;flex-direction:column;gap:4px;flex:1 1 40%}
+.phr label span{font:700 12px/1 var(--sans);color:var(--mute);letter-spacing:.08em}
+.phr .w{padding-bottom:14px}
+.courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.course{min-height:96px;padding:14px;text-align:left;background:var(--bk2);border:1px solid var(--line);color:var(--paper);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.course b{font:800 18px/1.3 var(--min)}
+.course small{font-size:12px;color:var(--mute)}
+.course.seen{border-color:var(--red)}
+.course.seen small::after{content:"　物語を読んだ";color:var(--red2)}
+</style>
+
+<style>
+.staff{background:var(--paper);color:var(--ink);border:6px solid var(--red);padding:20px 18px 18px;margin:0 0 18px;text-align:center}
+.staff .to{font:700 13px/1 var(--sans);letter-spacing:.12em;color:#7a6c68}
+.staff .bd{display:inline-block;margin:12px 0 8px;font:900 44px/1 var(--num);letter-spacing:-.02em;color:var(--red)}
+.staff p{margin:4px 0;font-weight:700}
+.staff .clk{margin-top:14px;font:800 30px/1 var(--num);letter-spacing:.04em}
+.staff .dt{font:700 13px/1 var(--num);color:#7a6c68;margin-top:6px}
+.staff .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:middle;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.clear{text-align:center}
+.clear .st{display:inline-block;margin:8px 0 18px;padding:14px 26px;border:5px solid var(--red);color:var(--red2);font:900 52px/1 var(--num);letter-spacing:.06em;transform:rotate(-6deg)}
+.clear img.tl{width:62%;margin:0 auto 14px}
+.clear p{margin:6px 0}
+.clear .stack{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+</style>
+
+<style>
+.ok{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(13,7,7,.7);pointer-events:none}
+.ok span{padding:16px 34px;border:6px solid var(--red);color:#fff;background:rgba(214,16,30,.9);font:900 44px/1 var(--min);letter-spacing:.2em;animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
+dialog{border:0;padding:0;background:transparent;color:var(--paper);width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+.dlg{background:var(--bk2);border:1px solid var(--line);padding:22px 18px 18px}
+.dlg h2{font:800 20px/1.4 var(--min);margin:0 0 14px}
+.dlg .row{display:flex;gap:10px;margin-top:16px}
+.dlg .story{max-height:58vh;overflow:auto;padding-right:4px}
+.dlg{max-height:calc(100vh - 40px);overflow:auto}
+.snote{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.card{background:#000;border:1px solid var(--line);min-height:120px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.card img{width:100%;max-height:46vh;object-fit:contain}
+.card p{color:var(--mute);font-size:14px}
+.sh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sh .btn{min-height:50px;font-size:14px;letter-spacing:0;padding:0 8px}
+.spo{margin:12px 0 0;font-size:12.5px;line-height:1.7;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.menu a,.menu button{display:flex;align-items:center;width:100%;min-height:52px;padding:0 4px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--paper);font:700 16px/1 var(--sans);text-decoration:none;cursor:pointer;text-align:left}
+.menu .danger{color:var(--red2)}
+</style>
+
+<style>
+.hl{display:flex;flex-direction:column;gap:12px}
+.hc{background:var(--bk2);border:1px solid var(--line);padding:16px}
+.hc h2{margin:0;font:800 19px/1.3 var(--min)}
+.hc .pg{font-size:13px;color:var(--mute);margin:2px 0 0}
+.hc ol{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hc li{background:var(--paper);color:var(--ink);padding:10px 14px;font-size:15px}
+.hc li b{display:block;font:800 12px/1 var(--num);color:var(--red);letter-spacing:.08em;margin-bottom:4px}
+.hc .more{margin-top:10px;min-height:48px;font-size:15px}
+.hc .ans{background:#2a0b0e;color:#fff;border:1px solid var(--red)}
+.note{font-size:13px;color:var(--mute);margin:0 0 16px}
+.log h2{font:800 20px/1.4 var(--min);margin:28px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
+</style>
+
+
+<style>
+.gate{padding-top:8px}
+.gate .kv{margin:0 0 22px}
+.gate p{margin:0 0 12px}
+.gate details{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.gate summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:flex;align-items:center}
+.btn[aria-busy="true"]{opacity:.6}
+.mapv img{width:100%;height:auto;border:1px solid var(--line);background:#000}
+.mapv p{font-size:13px;color:var(--mute);margin:8px 0 0}
+.nts{list-style:none;margin:0;padding:0}
+.nts>li{position:relative;padding:12px 0 12px 20px;border-bottom:1px solid var(--line);font-size:15px}
+.nts>li::before{content:"";position:absolute;left:2px;top:22px;width:8px;height:8px;background:var(--red)}
+.nts ul{margin:6px 0 0;padding-left:1.2em;color:var(--mute)}
+</style>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script src="js/m100crypto.min.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const G=window.GAME,C=window.M100C,$=s=>document.querySelector(s);
+const app=$('#app'),foot=$('#foot'),footBtn=$('#footBtn'),dlg=$('#dlg'),dlgBody=$('#dlgBody');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---- 暗号の解除（Argon2id＋AES-GCM） ----
+   物語・答え・ヒントは章ごとに暗号化されています。正しい答えから導いた鍵で、次の章の鍵が開きます。 */
+const N=G.steps.length,S=[],HD={};
+const openStep=(j,kb)=>{try{const p=C.open(C.b64d(kb),G.steps[j]);if(!p)return null;const s=JSON.parse(C.utf8(p));S[j]=s;Object.assign(HD,s.hintData||{});return s}catch(e){return null}};
+async function unwrap(pw,lk){const n=C.norm(pw);if(!n)return null;const k=await C.kdf(n,lk.salt,G.kdf);for(const w of lk.wraps){const r=C.open(k,w);if(r)return C.b64e(r)}return null}
+
+/* ---- 進行状況（この端末に保存） ---- */
+const blank=()=>({i:0,ph:'story',seen:{},hint:{},clearedAt:null,k:{}});
+let st=blank();
+try{const s=JSON.parse(localStorage.getItem(G.storageKey)||'null');if(s&&typeof s.i==='number'&&s.k)st=Object.assign(blank(),s)}catch(e){}
+const save=()=>{try{localStorage.setItem(G.storageKey,JSON.stringify(st))}catch(e){}};
+// 保存してある鍵で、到達済みの章を開く（開けない章があれば、その手前まで戻す）
+for(let j=0;j<=Math.min(st.i,N-1);j++){if(!st.k[j]||!openStep(j,st.k[j])){if(j===0)st=blank();else{st.i=j-1;st.ph='ask'}break}}
+
+/* ---- 物語の描画 ---- */
+const sp=k=>G.speakers[k];
+const line=([k,a,b])=>{
+  if(k==='n')return `<p class="nar">${a}</p>`;
+  if(k==='mail')return `<div class="mail"><small>FROM：爪伽リン</small><p>${a}</p>${b?`<strong>${b}</strong>`:''}</div>`;
+  const s=sp(k);return `<div class="say"><img src="${s.av}" alt="" width="56" height="56"${s.sil?' class="sil"':''}><div><b>${esc(s.name)}</b>${a}</div></div>`;
+};
+const storyHTML=lines=>`<div class="story">${lines.map(line).join('')}</div>`;
+
+/* ---- 画面 ---- */
+let clock=null;
+const setFoot=(label,fn)=>{if(!label){foot.hidden=true;footBtn.onclick=null;return}foot.hidden=false;footBtn.textContent=label;footBtn.onclick=fn};
+const head=s=>`<span class="chap">${esc(s.label)}</span><h1 class="t">${esc(s.title)}</h1>`;
+const msg=(el,t)=>{el.textContent=t};
+const NG='ちがうみたい……もう一度考えてみて。';
+
+function render(){
+  clearInterval(clock);
+  const route=location.hash.slice(1);
+  $('#hintBtn').hidden=$('#menuBtn').hidden=!S[0];
+  if(!S[0])return renderGate();
+  $('#lbl').textContent={hint:'ヒント',log:'これまでの物語',map:'MAP',notes:'注意事項'}[route]||S[st.i].label;
+  if(route==='hint')return renderHints();
+  if(route==='log')return renderLog();
+  if(route==='map')return renderMap();
+  if(route==='notes')return renderNotes();
+  const s=S[st.i];
+  if(st.ph==='clear')return renderClear();
+  if(st.ph==='story'||!s.ask){
+    app.innerHTML=(s.id==='opening'?`<div class="kv"><img src="img/fv_tall.jpg" alt="マレビトと100体の人形のキービジュアル" width="1000" height="1414"></div>`:'')+head(s)+storyHTML(s.story);
+    if(s.answer.type==='next')setFoot(s.answer.label,()=>advance());
+    else if(s.answer.type==='clear')setFoot('クリア画面へ',()=>{st.ph='clear';if(!st.clearedAt)st.clearedAt=Date.now();save();renderClear();scrollTo(0,0);setTimeout(openShare,600)});
+    else setFoot('次へ',()=>{st.ph='ask';save();render();scrollTo(0,0)});
+    return;
+  }
+  setFoot(null);
+  let h=head(s);
+  if(s.task)h+=`<div class="task">${s.task}</div>`;
+  if(s.courses)h+=`<div class="courses">${s.courses.map(c=>`<button type="button" class="course${st.seen[c.id]?' seen':''}" data-c="${c.id}"><b>${esc(c.name)}</b><small>${esc(c.pages)}</small></button>`).join('')}</div>`;
+  h+=`<p class="ask">${s.ask}</p>`;
+  if(s.prompt)h+=`<p class="prompt">${esc(s.prompt).replace(/＿+/g,'<span class="blank"></span>')}</p>`;
+  if(s.staff)h+=staffHTML(s.staff);
+  h+=answerHTML(s.answer,s.inputHint);
+  app.innerHTML=h;
+  if(s.staff)tick();
+  bindAnswer(s);
+  app.querySelectorAll('.course').forEach(b=>b.addEventListener('click',()=>openCourse(s.courses.find(c=>c.id===b.dataset.c))));
+}
+
+function staffHTML(f){return `<div class="staff"><p class="to">VR BASE TOKYO 受付スタッフの方へ</p><div class="bd">${esc(f.badge)}</div>${f.lines.map(l=>`<p>${esc(l)}</p>`).join('')}<div class="clk"><span class="dot"></span><span id="clk"></span></div><div class="dt" id="dt"></div></div>`}
+function tick(){const f=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');const a=$('#clk'),b=$('#dt');if(a)a.textContent=`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;if(b)b.textContent=`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};f();clock=setInterval(f,1000)}
+
+function answerHTML(a,ph){
+  if(a.type==='confirm')return `<button class="btn" type="button" id="cf">${esc(a.label)}</button>`;
+  const inner=a.type==='phrase'?`<div class="phr">${a.parts.map((p,i)=>p.text?`<span class="w">${esc(p.text)}</span>`:`<label><span>${esc(p.label)}</span>${p.kind==='select'?`<select data-i="${i}"><option value="">選ぶ</option>${p.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:`<input data-i="${i}" autocomplete="off" placeholder="入力">`}</label>`).join('')}</div>`
+   :`<input id="ans" autocomplete="off" autocapitalize="off" placeholder="${esc(ph||'解答をここに入力')}" aria-label="解答">`;
+  return `<form class="box" id="af" novalidate><h2>答えを入力しよう</h2>${inner}<button class="btn" type="submit">解答する</button><p class="msg" id="am" role="status"></p></form>`;
+}
+function bindAnswer(s){
+  const a=s.answer;
+  if(a.type==='confirm'){$('#cf').addEventListener('click',()=>ask(a.question,()=>advance(true)));return}
+  const f=$('#af'),m=$('#am'),sb=f.querySelector('button[type=submit]');let wrong=0,lock=null,busy=false;
+  f.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(sb.disabled||busy)return;
+    let pw;
+    if(a.type==='phrase'){const els=[...f.querySelectorAll('[data-i]')];if(els.some(x=>!x.value.trim()))return msg(m,'すべての欄を埋めてね。');pw=els.map(x=>C.norm(x.value)).join('|')}
+    else{const v=$('#ans').value;if(!v.trim())return msg(m,'答えを入力してね。');pw=v}
+    busy=true;sb.setAttribute('aria-busy','true');sb.textContent='照合中…';msg(m,'');
+    let kb=null;try{kb=await unwrap(pw,a)}catch(err){}
+    busy=false;sb.removeAttribute('aria-busy');sb.textContent='解答する';
+    if(kb)return advance(true,kb);
+    wrong++;
+    if(wrong<(G.wrongLimit||3))return msg(m,NG);
+    let n=G.waitSec||15;sb.disabled=true;sb.style.opacity=.45;
+    const t=()=>{if(n<=0){clearInterval(lock);sb.disabled=false;sb.style.opacity='';wrong=0;return msg(m,'もう一度、答えてみて。')}msg(m,`人形たちが、こちらを見ている……${n}秒待ってから、もう一度。`);n--};t();lock=setInterval(t,1000);
+  });
+}
+function advance(withStamp,kb){
+  const j=st.i+1;
+  if(j<N){kb=kb||S[st.i].answer.next;if(!kb||(!S[j]&&!openStep(j,kb)))return;st.k[j]=kb}
+  const go=()=>{st.i=Math.min(j,N-1);st.ph='story';save();render();scrollTo(0,0)};
+  if(!withStamp)return go();
+  const o=document.createElement('div');o.className='ok';o.innerHTML='<span>正解</span>';document.body.appendChild(o);
+  setTimeout(()=>{o.remove();go()},1100);
+}
+
+function renderClear(){
+  setFoot(null);
+  const d=new Date(st.clearedAt||Date.now()),p=n=>String(n).padStart(2,'0');
+  app.innerHTML=`<div class="clear"><span class="chap">CLEAR</span><div><span class="st">CLEAR</span></div><img class="tl" src="img/title_white.png" alt="マレビトと100体の人形" width="600" height="456">
+  <p style="font:800 22px/1.5 var(--min)">人形のマヨイガから、脱出した。</p>
+  <p style="color:var(--mute);font-size:14px">クリア日時　${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}</p>
+  <div class="staff" style="margin-top:18px"><p class="to">VR BASE TOKYO 受付スタッフの方へ</p><div class="bd">CLEAR</div><p>クリア特典のステッカーをお渡しください。</p><div class="clk"><span class="dot"></span><span id="clk"></span></div><div class="dt" id="dt"></div></div>
+  <p>このクリア画面を4F VR BASE TOKYOの受付で見せると、ステッカーがもらえます。</p>
+  <div class="stack"><button class="btn" type="button" id="shareBtn">クリアをシェアする</button>${G.surveyUrl?`<a class="btn sub" href="${esc(G.surveyUrl)}">アンケートに答える</a>`:''}<a class="btn sub" href="#log">物語をふりかえる</a></div></div>`;
+  tick();
+  $('#shareBtn').addEventListener('click',openShare);
+}
+
+/* ---- クリアのシェア（クリア証明の画像つき） ---- */
+let cardBlob=null,cardURL='',DL=null;
+try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(n=>{DL=n}).catch(()=>{})}catch(e){}
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+async function makeCard(){
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const d=new Date(st.clearedAt||Date.now()),p=n=>String(n).padStart(2,'0');
+  const tags=G.hashtags.map(t=>'#'+t).join('  ');
+  await Promise.all([['800 54px "Shippori Mincho B1"','人形のマヨイガから、脱出した。'],['900 150px "Inter Tight"','CLEAR 0123456789.:'],['700 34px "Noto Sans JP"',tags]].map(([f,t])=>document.fonts.load(f,t).catch(()=>{})));
+  const [g,tl,vb,gl]=await Promise.all(['img/grid.jpg','img/title_white.png','img/vrbase_white.png','img/g59_white.png'].map(loadImg));
+  x.fillStyle='#0d0707';x.fillRect(0,0,W,H);
+  x.drawImage(g,0,0,W,W);
+  let gr=x.createLinearGradient(0,240,0,960);gr.addColorStop(0,'rgba(13,7,7,0.15)');gr.addColorStop(.55,'rgba(13,7,7,0.86)');gr.addColorStop(1,'#0d0707');x.fillStyle=gr;x.fillRect(0,0,W,H);
+  x.save();x.translate(W/2,300);x.rotate(-6*Math.PI/180);
+  x.fillStyle='rgba(13,7,7,0.82)';x.fillRect(-330,-105,660,210);x.lineWidth=12;x.strokeStyle='#d6101e';x.strokeRect(-330,-105,660,210);
+  x.fillStyle='#ff3b45';x.font='900 150px "Inter Tight", sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('CLEAR',0,8);x.restore();
+  const tw=600,th=tw*tl.height/tl.width;x.drawImage(tl,(W-tw)/2,470,tw,th);
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillStyle='#f1e9e4';x.font='800 54px "Shippori Mincho B1", serif';x.fillText('人形のマヨイガから、脱出した。',W/2,470+th+70);
+  x.fillStyle='#b3a6a2';x.font='700 30px "Inter Tight", sans-serif';x.fillText(`CLEAR  ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}  ${p(d.getHours())}:${p(d.getMinutes())}`,W/2,470+th+125);
+  x.fillStyle='#ff3b45';x.font='700 34px "Noto Sans JP", sans-serif';x.fillText(tags,W/2,H-140);
+  const lh=34,vw=lh*vb.width/vb.height,gw=lh*gl.width/gl.height,tot=vw+60+gw;let lx=(W-tot)/2;
+  x.drawImage(vb,lx,H-92,vw,lh);x.fillStyle='#f1e9e4';x.font='500 30px "Inter Tight", sans-serif';x.fillText('×',lx+vw+30,H-66);x.drawImage(gl,lx+vw+60,H-92,gw,lh);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
+async function openShare(){
+  const text=G.shareText,tags=G.hashtags.map(t=>'#'+t).join(' ');
+  const xUrl=`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(G.shareUrl)}&hashtags=${encodeURIComponent(G.hashtags.join(','))}`;
+  const lineUrl=`https://line.me/R/share?text=${encodeURIComponent(text+'\n'+G.shareUrl)}`;
+  dlgBody.innerHTML=`<h2>クリアおめでとう！</h2><p class="snote">クリア証明の画像をシェアして、マレビト仲間を増やそう。</p><div class="card" id="card"><p>画像を作っています…</p></div>
+  <div class="sh"><button class="btn" type="button" id="sv">画像を保存・シェア</button><a class="btn" href="${xUrl}">Xでポスト</a><a class="btn sub" href="${lineUrl}">LINEで送る</a><button class="btn sub" type="button" id="cpy">投稿文をコピー</button></div>
+  <p class="snote" id="sres" role="status"></p>
+  <p class="spo">謎の答えや冊子の中身など、ネタバレになる内容は投稿しないでね。撮影OKの展示は投稿できます。InstagramやTikTokには、保存した画像を使ってね。</p>
+  <div class="row"><button class="btn sub" type="button" id="cx">閉じる</button></div>`;
+  $('#cx').onclick=()=>dlg.close();
+  $('#cpy').onclick=()=>{const t=`${text}\n${tags}\n${G.shareUrl}`;try{navigator.clipboard.writeText(t).then(()=>{$('#sres').textContent='投稿文をコピーしました。'},()=>{$('#sres').textContent=t})}catch(e){$('#sres').textContent=t}};
+  $('#sv').onclick=async()=>{
+    if(!cardBlob)return;const file=new File([cardBlob],'marebito100_clear.png',{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:`${text} ${tags}`});return}}catch(e){if(e&&e.name==='AbortError')return}
+    if(DL){try{await DL.save({filename:'marebito100_clear.png',data:cardBlob});$('#sres').textContent='画像を保存しました。';return}catch(e){$('#sres').textContent='保存できなかったときは、画像を長押しして保存してね。';return}}
+    const a=document.createElement('a');a.href=cardURL;a.download='marebito100_clear.png';document.body.appendChild(a);a.click();a.remove();
+    $('#sres').textContent='保存されない場合は、画像を長押しして保存してね。';
+  };
+  if(!dlg.open)dlg.showModal();
+  try{if(!cardBlob){cardBlob=await makeCard();cardURL=URL.createObjectURL(cardBlob)}$('#card').innerHTML=`<img src="${cardURL}" alt="クリア証明の画像。CLEARの文字、タイトル、クリア日時、ハッシュタグ入り" width="1080" height="1350">`}
+  catch(e){$('#card').innerHTML='<p>画像を作れませんでした。</p>'}
+}
+
+/* ---- ヒント ---- */
+function unlockedHints(){const ids=[];S.slice(0,st.i+1).forEach(s=>(s.hints||[]).forEach(h=>{if(!ids.includes(h))ids.push(h)}));return ids}
+function renderHints(){
+  setFoot('ゲームに戻る',()=>{location.hash=''});
+  const ids=unlockedHints();
+  app.innerHTML=`<span class="chap">HINT</span><h1 class="t">ヒント</h1><p class="note">VR BASE TOKYOや各店舗のスタッフは、謎の答えやヒントを知りません。わからないときは、ここを見てください。ヒントは1つずつ開きます。</p>`+
+   (ids.length?`<div class="hl">${ids.map(id=>{const h=HD[id];if(!h)return'';const n=st.hint[id]||0,ans=n>h.items.length;
+     return `<section class="hc"><h2>${esc(h.name)}</h2>${h.page?`<p class="pg">${esc(h.page)}</p>`:''}<ol>${h.items.slice(0,n).map((t,i)=>`<li><b>ヒント${i+1}</b>${esc(t)}</li>`).join('')}${ans?`<li><b>答え</b>${esc(h.answer)}</li>`:''}</ol>
+     ${n<h.items.length?`<button class="btn sub more" data-h="${id}">ヒント${n+1}を見る</button>`:(!ans&&h.answer?`<button class="btn more ans" data-h="${id}" data-a="1">答えを見る</button>`:'')}</section>`}).join('')}</div>`:`<p>まだヒントはありません。</p>`);
+  app.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.h,f=()=>{st.hint[id]=(st.hint[id]||0)+1;save();renderHints()};b.dataset.a?ask('答えを表示します。よろしいですか？',f):f()}));
+}
+
+/* ---- これまでの物語 ---- */
+function renderLog(){
+  setFoot('ゲームに戻る',()=>{location.hash=''});
+  const list=S.slice(0,st.i+1);
+  app.innerHTML=`<span class="chap">LOG</span><h1 class="t">これまでの物語</h1><div class="log">${list.map(s=>`<h2>${esc(s.label)}　${esc(s.title)}</h2>${storyHTML(s.story)}${(s.courses||[]).filter(c=>st.seen[c.id]).map(c=>`<h2>${esc(c.name)}</h2>${storyHTML(c.story)}`).join('')}`).join('')}</div>`;
+}
+
+/* ---- ダイアログ ---- */
+function ask(q,yes){
+  dlgBody.innerHTML=`<h2>${esc(q)}</h2><div class="row"><button class="btn sub" type="button" id="no">いいえ</button><button class="btn" type="button" id="yes">はい</button></div>`;
+  $('#no').onclick=()=>dlg.close();$('#yes').onclick=()=>{dlg.close();yes()};dlg.showModal();
+}
+function openCourse(c){
+  st.seen[c.id]=1;save();
+  dlgBody.innerHTML=`<span class="chap">${esc(c.pages)}</span><h2 style="margin-top:10px">${esc(c.name)}</h2>${storyHTML(c.story)}<div class="row"><button class="btn" type="button" id="cl">謎に挑む</button></div>`;
+  $('#cl').onclick=()=>{dlg.close();render()};dlg.showModal();
+}
+$('#menuBtn').addEventListener('click',()=>{
+  if(!S[0])return;
+  dlgBody.innerHTML=`<h2>メニュー</h2><nav class="menu"><a href="#">ゲームに戻る</a><a href="#hint">ヒント</a><a href="#log">これまでの物語</a><a href="#map">MAP（施設マップ）</a><a href="#notes">注意事項</a><button type="button" class="danger" id="rs">最初からやり直す</button></nav><div class="row"><button class="btn sub" type="button" id="cx">閉じる</button></div>`;
+  dlgBody.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>dlg.close()));
+  $('#cx').onclick=()=>dlg.close();
+  $('#rs').onclick=()=>{dlg.close();ask('進行状況を消して、最初からやり直しますか？',()=>{const k0=st.k[0];st=blank();st.k[0]=k0;save();location.hash='';render();scrollTo(0,0)})};
+  dlg.showModal();
+});
+$('#hintBtn').addEventListener('click',()=>{if(S[0])location.hash='hint'});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+/* ---- MAP・注意事項 ---- */
+function renderMap(){
+  setFoot('ゲームに戻る',()=>{location.hash=''});
+  app.innerHTML=`<span class="chap">MAP</span><h1 class="t">施設MAP</h1><div class="mapv"><img src="${S[0].kitMap}" alt="キャナルシティ博多の施設MAP。1Fから4Fの各フロアと、謎に使うマーク、4FのVR BASE TOKYO" width="1400" height="998"><p>謎解きキットの施設MAPと同じものです。2本の指で拡大できます。</p></div>`;
+}
+function renderNotes(){
+  setFoot('ゲームに戻る',()=>{location.hash=''});
+  app.innerHTML=`<span class="chap">CAUTION</span><h1 class="t">注意事項</h1><ul class="nts">${(G.notes||[]).map(n=>Array.isArray(n)?`<li>${esc(n[0])}<ul>${n[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></li>`:`<li>${esc(n)}</li>`).join('')}</ul>`;
+}
+
+/* ---- 招待（キットのQRコード） ----
+   QRコードのURLの末尾「#k=招待コード」で最初の章の鍵が開きます。招待コードはサーバに送られません。 */
+async function invite(code,quiet){
+  const kb=await unwrap(code,G.invite).catch(()=>null);
+  if(kb&&openStep(0,kb)){st.k[0]=kb;save();return true}
+  if(!quiet)msg($('#gm'),'招待コードが違うようです。キットのQRコードを読み取り直してください。');
+  return false;
+}
+function renderGate(){
+  setFoot(null);$('#lbl').textContent='';
+  app.innerHTML=`<div class="gate"><div class="kv"><img src="img/fv_tall.jpg" alt="マレビトと100体の人形のキービジュアル" width="1000" height="1414"></div><span class="chap">INVITATION</span><h1 class="t">招待状をお持ちですか</h1>
+  <p>このページは、謎解きキットに入っているQRコードから開いてください。</p><p style="color:var(--mute);font-size:14px">謎解きキットは、キャナルシティ博多 4F VR BASE TOKYOで販売しています。</p>
+  <details${CODE?' open':''}><summary>招待コードを入力する</summary><form class="box" id="gf" novalidate><h2>招待コード</h2><input id="gc" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX" aria-label="招待コード" value="${esc(CODE||'')}"><button class="btn" type="submit">ひらく</button><p class="msg" id="gm" role="status"></p></form></details></div>`;
+  const f=$('#gf'),b=f.querySelector('button');
+  f.addEventListener('submit',async e=>{e.preventDefault();const v=$('#gc').value;if(!v.trim())return msg($('#gm'),'招待コードを入力してね。');b.setAttribute('aria-busy','true');b.textContent='確認中…';const ok=await invite(v);b.removeAttribute('aria-busy');b.textContent='ひらく';if(ok){render();scrollTo(0,0)}});
+}
+let CODE='';
+const readInvite=()=>{const m=location.hash.match(/^#k=([^&]+)/)||location.search.match(/[?&]k=([^&]+)/);if(!m)return'';const c=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname);return c};
+addEventListener('hashchange',async()=>{const c=readInvite();if(c&&!S[0]){CODE=c;await invite(c,true)}render();scrollTo(0,0)});
+(async()=>{
+  CODE=readInvite();
+  if(CODE&&!S[0]){app.innerHTML='<p class="ask" style="margin-top:40px">招待状を確認しています…</p>';await invite(CODE,true)}
+  render();
+})();
+}
+</script>
+</body>
+</html>
