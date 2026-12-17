@@ -278,8 +278,8 @@ function renderClear(){
   app.innerHTML=`<div class="clear"><span class="chap">CLEAR</span><div><span class="st">CLEAR</span></div><img class="tl" src="img/title_white.png" alt="マレビトと100体の人形" width="600" height="456">
   <p style="font:800 22px/1.5 var(--min)">人形のマヨイガから、脱出した。</p>
   <p style="color:var(--mute);font-size:14px">クリア日時　${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}</p>
-  <div class="staff" style="margin-top:18px"><p class="to">VR BASE TOKYO 受付スタッフの方へ</p><div class="bd">CLEAR</div><p>クリア特典のステッカーをお渡しください。</p><div class="clk"><span class="dot"></span><span id="clk"></span></div><div class="dt" id="dt"></div></div>
-  <p>このクリア画面を4F VR BASE TOKYOの受付で見せると、ステッカーがもらえます。</p>
+  <div class="staff" style="margin-top:18px"><p class="to">VR BASE TOKYO 受付スタッフの方へ</p><div class="bd">CLEAR</div><p>クリア特典の「マヨイガ生還成功カード」と、優待券（VR BASE TOKYO「遊び放題」2,000円引き）をお渡しください。</p><div class="clk"><span class="dot"></span><span id="clk"></span></div><div class="dt" id="dt"></div></div>
+  <p>このクリア画面をVR BASE TOKYOの受付で見せると、クリア特典の「マヨイガ生還成功カード」と優待券がもらえます。カードの裏のQRコードからは、クリアした人だけが見られる後日談を公開予定です。</p>
   <div class="stack"><button class="btn" type="button" id="shareBtn">クリアをシェアする</button>${G.surveyUrl?`<a class="btn sub" href="${esc(G.surveyUrl)}">アンケートに答える</a>`:''}<a class="btn sub" href="#log">物語をふりかえる</a></div></div>`;
   tick();
   $('#shareBtn').addEventListener('click',openShare);
