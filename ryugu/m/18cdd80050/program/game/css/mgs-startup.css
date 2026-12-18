@@ -1,0 +1,35 @@
+/* V09: independent startup screen; no modifications to V05 UI styles. */
+#mgs-startup {
+  position: fixed; inset: 0; z-index: 10000; background: #000; color: #fff;
+  display: grid; place-items: center; box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+           env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+#mgs-startup[hidden] { display: none !important; }
+/* The inner stage uses the exact CSS rectangle of MZ's canvas. */
+.mgs-startup-content {
+  position: fixed; left: 0; top: 0; width: 0; height: 0;
+  overflow: hidden; text-align: center; background: #000;
+}
+#mgs-startup img {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 100%; height: 100%; object-fit: contain; display: block;
+  pointer-events: none;
+}
+#mgs-startup-prompt {
+  position: absolute; left: 50%; top: 60.09615384615385%; transform: translate(-50%, -50%);
+  font: 600 var(--mgs-start-font, 16px)/1.5 Arial, sans-serif;
+  color: #fff; background: transparent; border: 0; padding: 12px 4px;
+  letter-spacing: .18em; white-space: nowrap; touch-action: none;
+  cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+#mgs-startup-prompt:disabled { opacity: .7; cursor: default; }
+html.mgs-boot-active:not(.mgs-boot-error) #mgs-mobile-ui { z-index: 10001; }
+html.mgs-boot-ready #mgs-startup-prompt { animation: mgs-start-blink 1.3s steps(1,end) infinite; }
+@keyframes mgs-start-blink { 0%,100% {opacity:1} 65% {opacity:.25} }
+@media (prefers-reduced-motion: reduce) { html.mgs-boot-ready #mgs-startup-prompt {animation:none;} }
+
+#mgs-startup-status { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); left: 8px; right: 8px; text-align:center; color:#aaa; font: 11px/1.4 monospace; pointer-events:none; }
+#mgs-startup-status[hidden] { display:none !important; }

@@ -1,0 +1,11 @@
+[
+null,
+{"id":1,"animationId":6,"description":"鉄で作られた片手剣","etypeId":1,"traits":[{"code":31,"dataId":1,"value":0}],"iconIndex":97,"name":"アイアンソード","note":"","params":[0,0,8,0,0,0,0,0],"price":300,"wtypeId":2},
+{"id":2,"animationId":6,"description":"鋼で作られた片手剣","etypeId":1,"traits":[{"code":31,"dataId":1,"value":0}],"iconIndex":97,"name":"スチールソード","note":"","params":[0,0,12,0,0,0,0,0],"price":670,"wtypeId":2},
+{"id":3,"animationId":6,"description":"ミスリルで作られた片手剣","etypeId":1,"traits":[{"code":31,"dataId":1,"value":0}],"iconIndex":97,"name":"ミスリルソード","note":"","params":[0,0,25,0,0,0,0,0],"price":3890,"wtypeId":2},
+{"id":4,"animationId":6,"description":"鉄で作られた短剣","etypeId":1,"traits":[{"code":31,"dataId":1,"value":0}],"iconIndex":96,"name":"アイアンダガー","note":"","params":[0,0,5,0,0,0,0,0],"price":280,"wtypeId":1},
+{"id":5,"animationId":6,"description":"鋼で作られた短剣","etypeId":1,"traits":[{"code":31,"dataId":1,"value":0}],"iconIndex":96,"name":"スチールダガー","note":"","params":[0,0,9,0,0,0,0,0],"price":690,"wtypeId":1},
+{"id":6,"animationId":6,"description":"ミスリルで作られた短剣","etypeId":1,"traits":[{"code":31,"dataId":1,"value":0}],"iconIndex":96,"name":"ミスリルダガー","note":"","params":[0,0,18,0,0,0,0,0],"price":2930,"wtypeId":1},
+{"id":7,"animationId":7,"description":"鉄で作られた斧","etypeId":1,"traits":[{"code":31,"dataId":1,"value":0}],"iconIndex":99,"name":"アイアンアクス","note":"","params":[0,0,10,0,0,0,0,0],"price":480,"wtypeId":4},
+{"id":8,"animationId":7,"description":"鋼で作られた斧","etypeId":1,"traits":[{"code":31,"dataId":1,"value":0}],"iconIndex":99,"name":"スチールアクス","note":"","params":[0,0,18,0,0,0,0,0],"price":980,"wtypeId":4}
+]

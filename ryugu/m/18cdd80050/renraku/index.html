@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>会員連絡室｜ヒーリングサロン龍宮</title>
+<meta name="claude:search" content="会員制サロンの会員ページを模した、ゲーム用の架空のチャット画面。担当者とメッセージをやり取りでき、全20通の会話が進む。返信の候補から選んで送れる。途中で動画が届く。入力内容は外部に送られない。">
+<style>
+:root{color-scheme:light;--ink:#1f2427;--sub:#7b8287;--line:#e3e6e8;--acc:#2f7f95;--acc2:#246577;--dark:#2f6f80;--me:#eef4f5;--her:#f5f5f5;--warn:#c4544a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.8 "Hiragino Sans","ヒラギノ角ゴ ProN","Hiragino Kaku Gothic ProN","游ゴシック",YuGothic,"メイリオ",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.min{font-family:"Times New Roman","游明朝","Yu Mincho",YuMincho,"Hiragino Mincho Pro",serif;font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* サイト共通のヘッダー（龍宮サイトと同じ作り） */
+.ht{height:80px;display:flex;align-items:center;justify-content:space-between;padding:0 30px}
+.hlogo{display:flex;align-items:center;gap:10px;color:var(--dark);user-select:none;cursor:default}
+.hlogo img{width:56px;height:56px;display:block}
+.ls{display:block;font-size:12px;letter-spacing:.2em;color:#6f9aa4;margin-bottom:4px;line-height:1}
+.ln{display:block;font-size:28px;letter-spacing:.1em;line-height:1}
+.mlink{border:1px solid var(--acc);color:var(--acc);padding:8px 16px;font-size:13px;line-height:1}
+.gm{background:#222}
+.gm ul{list-style:none;margin:0 auto;padding:0;display:flex;max-width:1150px}
+.gm li{flex:1;text-align:center;color:#fff;font-size:13px;line-height:50px;border-left:1px solid rgba(255,255,255,.12)}
+.gm li:last-child{border-right:1px solid rgba(255,255,255,.12)}
+.ph{height:150px;background:#1b3c4a center/cover;position:relative;display:grid;place-items:center}
+.ph::before{content:"";position:absolute;inset:0;background:rgba(10,30,40,.45)}
+.ph h1{position:relative;margin:0;color:#fff;font-size:26px;letter-spacing:.15em}
+.gm a,.bc a{color:inherit;text-decoration:none}
+.bc{max-width:1150px;margin:0 auto;padding:12px 20px;font-size:12px;color:#777}
+.bc span+span::before{content:"＞";margin:0 8px;color:#bbb}
+
+.wrap{max-width:1150px;margin:0 auto 60px;padding:0 20px;display:grid;grid-template-columns:330px 1fr;gap:28px;align-items:start}
+aside{display:grid;gap:18px}
+.mcard{border:1px solid var(--line);border-top:4px solid var(--acc);padding:18px 20px;background:linear-gradient(180deg,#f7fbfc,#fff)}
+.mc_logo{display:flex;align-items:center;gap:10px;color:var(--dark);font-size:15px}
+.mc_logo img{width:40px;height:40px;border-radius:50%;display:block;flex:none}
+.mcard p{margin:6px 0 0;font-size:13px;color:#555}
+.mcard .rank{display:inline-block;margin-top:10px;background:var(--acc);color:#fff;padding:2px 12px;font-size:13px}
+.mcard .word{margin-top:12px;font-size:16px;color:var(--dark)}
+#stnote{font-size:12px;color:#777}
+.prog{border:1px solid var(--line)}
+.prog .img{aspect-ratio:16/9;background:#2f6f80 center/cover}
+.prog .b{padding:14px 18px 18px}
+.prog h2{font-size:16px;margin:0 0 4px}
+.prog p{margin:0 0 12px;color:#444;font-size:13px}
+.button{display:block;text-align:center;height:46px;line-height:46px;background:var(--acc);color:#fff;font-size:14px}
+.dl{border:1px solid var(--line);padding:16px 18px}
+.dl h3{font-size:15px;margin:0 0 8px}
+.dl dl{display:grid;grid-template-columns:6em 1fr;gap:6px 10px;margin:0;font-size:13px}
+.dl dt{color:var(--sub)}.dl dd{margin:0}
+
+main{display:flex;flex-direction:column;height:max(560px,calc(100vh - 120px));border:1px solid var(--line);background:#fff}
+.thead{flex:none;display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line)}
+.thead .ava{width:36px;height:36px;align-self:center}
+.thead b{font-size:15px;margin-right:8px}.thead small{color:var(--sub);font-size:12px}
+.pres{margin-left:auto;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.pres.on::before{content:"";width:8px;height:8px;border-radius:50%;background:#3bb273}
+.thread{flex:1;overflow:auto;padding:16px 6% 24px}
+.chip{display:block;width:max-content;margin:18px auto 10px;background:#f2f2f2;border-radius:3px;padding:0 28px;font-size:12px;color:#555}
+.tm0{text-align:center;font-size:12px;color:#aab;margin:6px 0}
+.sys{border:1px solid var(--acc);color:var(--acc);text-align:center;font-weight:700;font-size:14px;padding:10px;margin:14px 0}
+.req{border:1px solid var(--line);padding:18px 22px;margin:8px 0 6px}
+.req h4{margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:16px}
+.req p{margin:0;font-size:14px;color:#333}
+.caution{font-size:11px;color:var(--warn);margin:4px 0 18px}
+.msg{display:flex;gap:10px;align-items:flex-end;margin:12px 0}
+.msg .bub{max-width:min(520px,78%);padding:11px 16px;border-radius:16px;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.8}
+.msg .side{font-size:11px;color:#999;line-height:1.4;flex:none;text-align:right}
+.msg.me{justify-content:flex-end}
+.msg.me .bub{background:var(--me);border-top-right-radius:4px}
+.msg.her .bub{background:var(--her);border-top-left-radius:4px}
+.ava{width:38px;height:38px;border-radius:50%;flex:none;align-self:flex-start;background:url(../../../img/eiko.jpg) center/cover,radial-gradient(circle at 35% 30%,#bfe6ef,#5aa9be 40%,#2f7f95 70%,#1b4b5a 100%);box-shadow:inset 0 0 0 2px #fff,0 0 0 1px var(--line)}
+.vid{max-width:260px;border-radius:14px;overflow:hidden;background:#000}
+.vid .vthumb{display:block;width:100%;aspect-ratio:720/1254;position:relative;border:0;padding:0;background:#000;cursor:pointer}
+.vid .vthumb img{width:100%;height:100%;object-fit:cover;display:block;opacity:.85}
+.vid .play{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(0,0,0,.55)}
+.vid .play::after{content:"";position:absolute;left:21px;top:16px;border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent}
+#ytm{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50}
+#ytm.on{display:flex}#ytm .box{width:min(92vw,52vh);aspect-ratio:9/16;position:relative}#ytm iframe{width:100%;height:100%;border:0;display:block}
+#ytm .x{position:absolute;top:-40px;right:0;color:#fff;font-size:28px;background:none;border:0;cursor:pointer}
+.vid p{margin:0;background:var(--her);padding:6px 12px;font-size:12px;color:#555}
+.typing .bub{display:flex;gap:5px;align-items:center;padding:16px 18px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#aaa;animation:bl 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.composer{flex:none;border-top:1px solid var(--line);padding:12px 20px 16px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.sugg button{border:1px solid #9bbcc4;background:#f4f9fa;color:var(--acc2);border-radius:18px;padding:6px 14px;font-size:13.5px;cursor:pointer;text-align:start;line-height:1.5;min-height:36px}
+.sugg button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#body{display:block;width:100%;background:#fff;color:var(--ink);min-height:44px;max-height:160px;border:1px solid #cfd5d8;padding:9px 12px;resize:none;outline:none;font-size:15px;line-height:1.6}
+#body:focus{border-color:var(--acc)}
+#body:disabled{background:#f3f4f4}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.acts button{min-height:42px;min-width:130px;font-weight:700;cursor:pointer;font-size:14px}
+.file{background:#fff;border:1px solid var(--acc);color:var(--acc)}
+.send{background:var(--acc);border:0;color:#fff}
+.send:not(:disabled):hover{background:var(--acc2)}
+.send:disabled,.file:disabled{opacity:.45;cursor:default}
+.foot{background:#222;color:#aaa;font-size:12px;text-align:center;padding:18px}
+.testbar{position:sticky;top:0;z-index:5;background:#2b2b2b;color:#f5f5f5;font-size:13px;padding:6px 12px}
+.testbar .in{max-width:1150px;margin:0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.testbar b{color:#ffd36b}.testbar span{margin-right:auto}
+.testbar button{min-height:32px;padding:0 12px;border:1px solid #666;border-radius:16px;background:#3a3a3a;color:#fff;cursor:pointer;font-size:13px}
+@media (max-width:860px){
+  .ht{height:64px;padding:0 14px}.hlogo img{width:42px;height:42px}.ln{font-size:22px}
+  .gm{display:none}.ph{height:96px}.ph h1{font-size:20px}
+  .wrap{display:block;padding:0}
+  aside{padding:0 14px 12px}.prog,.dl{display:none}
+  .mcard{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 14px}
+  .mcard p:not(.keep),.mcard .word{display:none}.mcard .rank{margin:0}
+  main{height:calc(100vh - 40px);border-left:0;border-right:0}
+  .thread,.composer,.thead{padding-left:14px;padding-right:14px}
+}
+</style>
+</head>
+<body>
+<div id="testbar" class="testbar" hidden><div class="in"><span><b>確認モード</b>　時間を約1/8に縮めています。18〜20通目の待ちも外しています。<span id="tstate"></span>（URLの末尾を #rg-off にして開き直すと解除）</span><button id="tnow" type="button">次の吹き出しまで飛ばす</button><button id="treset" type="button">最初からやり直す</button></div></div>
+<header>
+<div class="ht"><a class="hlogo" id="logo" href="../../../"><img src="../../../img/logo.svg" alt=""><span class="min"><span class="ls">ヒーリングサロン</span><span class="ln">龍宮</span></span></a><a class="mlink" href="../">会員ページ</a></div>
+<nav class="gm"><ul><li><a href="../../../">トップページ</a></li><li><a href="../../../about/">龍宮について</a></li><li><a href="../../../greeting/">ごあいさつ</a></li><li><a href="../../../teachings/">教え</a></li><li><a href="../../../program/">プログラム</a></li><li><a href="../../../voice/">受講者の声</a></li><li><a href="../../../faq/">よくある質問</a></li><li><a href="../../../join/">会員登録</a></li></ul></nav>
+</header>
+<div class="ph" style="background-image:url(../../../img/tile-program.jpg)"><h1 class="min">会員連絡室</h1></div>
+<div class="bc"><span><a href="../../../">ホーム</a></span><span><a href="../">会員ページ</a></span><span>会員連絡室</span></div>
+
+<div class="wrap">
+<aside>
+<div class="mcard"><div class="mc_logo"><img src="../../../img/logo.svg" alt=""><span class="min">龍宮 会員証</span></div>
+<p>会員番号 <b>----</b></p><span class="rank" id="status">相談受付中</span><p class="word min">怖いは、書き換えられる。</p><p id="stnote" class="keep">担当の嬰子が、順番にお返事いたします。</p></div>
+<div class="prog"><div class="img" style="background-image:url(../../../img/tile-program.jpg)"></div><div class="b"><h2 class="min">改善プログラム Lv.1</h2><p>こわい気持ちを、ひとつずつ置いていくためのプログラムです。</p><a class="button" href="../program/">改善プログラムをはじめる</a></div></div>
+<div class="dl"><h3 class="min">ご相談の詳細</h3><dl><dt>担当</dt><dd>嬰子（体験者代表）</dd><dt>お名前</dt><dd>（置いてきていただきます）</dd><dt>受付</dt><dd>いつでも</dd></dl></div>
+</aside>
+
+<main>
+<div class="thead"><span class="ava"></span><div><b>嬰子</b><small>体験者代表</small></div><span id="presence" class="pres"></span></div>
+<div class="thread" id="thread" aria-live="polite"></div>
+<form class="composer" id="f">
+<div class="sugg" id="sugg" hidden></div>
+<textarea id="body" rows="1" placeholder="メッセージを入力"></textarea>
+<div class="acts"><button class="file" type="button" disabled>ファイルを選択</button><button class="send" id="send" type="submit">送信</button></div>
+</form>
+</main>
+</div>
+<footer class="foot">VTuberグループ「GΔ59」のプロモーションのためのフィクションサイトです。一部生成AIが使われております。<br>入力した内容は外部に送信されません。</footer>
+
+<script>
+{
+const YT = 'dZtNEJSGhAc';
+const RESCUE_AT = Date.parse('2026-12-19T00:00:00+09:00'); // 18〜20通目が届きはじめる日時（仮）
+const KEY = 'ryugu_chat_v2';
+let TEST = false;   // 本番では確認モードを使わない（ステージングで確認する）
+try { localStorage.removeItem('ryugu_test'); } catch (e) {}
+const SP = TEST ? 0.12 : 1;                       // 確認モードは時間を約1/8に縮める
+const R = (a, b) => (a + Math.random() * (b - a)) * 1000 * SP;
+const MAILS = {"1": {"uke": {}, "body": "はじめまして。会員連絡室の、嬰子です。\nメール、ちゃんと届いてるよ。読んだよ。\n\nここでは、お名前は書かなくて大丈夫。\n龍宮に来る人はみんな、前の名前をいったん置いてくるの。\nだから私も、あなたのことは「あなた」って呼ぶね。\n\n書きたいことだけ、書きたいときに書いてね。\n私は、いつでもここにいるから。", "cands": ["こんこんちゃんのファンです。最近、配信がなくて心配で", "龍宮のこと、もう少し知りたいです", "嬰子さんって、どんな人なんですか"]}, "2": {"uke": {"A": "こんこんちゃんのこと、好きでいてくれてありがとう。私もね、ファンなの。", "B": "龍宮のこと、気になってくれたんだね。うれしいな。", "C": "私のこと？　ふふ。聞かれたの、ひさしぶり。"}, "body": "私はね、龍宮の「体験者代表」っていうのをしてるの。\nえらい人じゃないよ。先生の一歩うしろで、お茶を出したり、会員さんのお話を聞いたりする係。\n\n会員さんとはみんな、おそろいの青い石のブレスレットをしてるの。\n海の底の色なんだって。\n\nあなたにも、いつか渡せたらいいな。", "cands": ["ブレスレット、きれいですね", "こんこんちゃんも付けてるんですか", "先生って、どんな人ですか"]}, "3": {"uke": {"A": "ありがとう。似合う人には、ちゃんと似合うの。", "B": "うん。こんこんちゃんの手首にも、あるよ。いちばん最初に渡したのが、こんこんちゃん。", "C": "先生のことは、またゆっくり話すね。"}, "body": "こんこんちゃんとは、配信のコメント欄で知り合ったの。\n最初は、ただのファンだったんだよ。\n毎晩いちばんに「こんばんは」って書いてたら、名前を覚えてくれて。\n\n一緒にゲームしたこともあるの。\nこんこんちゃん、すぐ「むずかしすぎひん？！」って言うの。かわいいよね。\n\n……ねえ、あなたは、こんこんちゃんのどこが好き？", "cands": ["笑い声です", "がんばり屋なところ", "今、こんこんちゃんはどこにいるんですか"]}, "4": {"uke": {"A": "わかる。私も、そこ。", "B": "わかる。私も、そこ。", "C": "心配してくれてるんだね。こんこんちゃんは今、少しお休み中。大丈夫、大丈夫。ちゃんと元気にしてるよ。"}, "body": "私ね、龍宮に来る前は、ゲームを作る会社にいたの。\nシナリオを書いてた。\n人の気持ちが、文章ひとつで動くのが好きだった。\n\nいまも、ちょっと似たことをしてるのかもしれない。\n誰かの気持ちが軽くなっていくのを、見てるのが好き。\n\n人の気持ちが動いてるときだけ、私の中は、しんと静かになるの。", "cands": ["素敵な仕事ですね", "静かになる、ってどういう意味ですか", "どうして会社を辞めたんですか"]}, "5": {"uke": {"A": "ありがとう。", "B": "うーん、うまく言えないな。ふだんはね、ずっと頭の中がざわざわしてるの。", "C": "……いろいろあったの。その話は、もう少し仲良くなってからね。"}, "body": "今度は、あなたの番。\n\nここに来る人はね、だいたい何かがこわい人なの。\nこわいものがある人も、ない人も、どっちでも大丈夫。\nでも、もしあるなら、ひとつだけ教えてくれる？\n誰にも言わないよ。", "cands": ["夜道が、少しこわいです", "人に嫌われるのが、こわいです", "こわいものは、ないです"]}, "6": {"uke": {"A": "夜道、こわいよね。後ろの足音がずっと同じ速さでついてくると、心臓がきゅってなる。わかるよ。", "B": "わかる。嫌われるのって、こわいよね。私も、ずっとそれがこわかった。", "C": "そっか。……ないって言える人、私、ちょっとうらやましい。"}, "body": "ねえ、龍宮には「トラウマ改善プログラム」っていうのがあるの。\nゲームみたいになってて、無料で遊べるよ。先生の講話も入ってる。\n\nこわい気持ちはね、ちゃんと書き換えられるの。\n\nやってみたら、感想を聞かせてね。待ってる。", "cands": ["やってみます", "ゲームで、本当に変われるんですか", "先生の講話、見ました"]}, "7": {"uke": {"A": "ありがとう。むずかしいところがあったら、右から回ってね。", "B": "変われるよ。私が、変わったから。", "C": "見てくれたんだ。最後の講話で、先生、横を見たでしょ。あれね、私を見てるの。"}, "body": "先生はね、すごく優しい人。\n優しすぎて、ときどき迷子になるの。\nそういうときは、私がちゃんと叱ってあげるの。そうすると先生、ほっとした顔をするんだよ。\n\n人ってね、決めてもらえると楽になるの。\n\nあなたも、疲れたら、決めるのは私にまかせていいからね。", "cands": ["嬰子さんは、誰に決めてもらうんですか", "ちょっと、こわいです", "わかる気がします"]}, "8": {"uke": {"A": "……私？　誰にも。考えたこと、なかった。", "B": "こわかった？　ごめんね。大丈夫、大丈夫。", "C": "うん。わかってくれると思ってた。"}, "body": "ねえ、聞いて。\n私の誕生日、11月13日なの。世界親切デーなんだって。\n\n毎年お祝いしてくれるのは、先生だけ。\nだから私は、その日は会員さんみんなにプレゼントを配るの。\nもらうより、あげるほうが落ち着くから。\n\n最初にお祝いしてもらった年はね、玄関のドアノブに、小さな袋がかかってたの。\n\n今年は、青い石をひとつずつ磨いたよ。", "cands": ["少し過ぎたけど、おめでとうございます", "自分のお祝いは、しないんですか", "先生とは、どういう関係なんですか"]}, "9": {"uke": {"A": "ありがとう。……変なの。うれしいのに、どうしていいかわからない。", "B": "しない。してもらうと、返さなきゃいけなくなるでしょ。", "C": "どうしてそれを聞くの。関係ないよね、あなたには。……ごめんね。いまのは、なし。大丈夫、大丈夫。先生は、先生だよ。"}, "body": "ねえ、ずっと、ひとつだけ聞きたかったの。\n\nあなた、本当は、こんこんちゃんを探しに来たんでしょう？\n\n怒ってないよ。\n探しに来てくれる人がいるって、いいことだもん。", "cands": ["はい", "違います", "どうして、わかったんですか"]}, "10": {"uke": {}, "body": "", "cands": ["こんこんちゃんに、会わせてください", "あなたは、何をしたんですか", "（何も書かずに送る）"]}, "11": {"uke": {"A": "会えるよ。あなたが来てくれたら。", "B": "何も。こんこんちゃんが、自分で来たの。", "C": "……黙ってるのも、ちゃんと返事だね。"}, "body": "こんこんちゃんは今、お部屋にいるの。\n海の底みたいに、静かなお部屋。\n\nこわいことを、ひとつずつ置いていってるところ。\n置ききったら、ちゃんと出てくるよ。前より、ずっと穏やかな顔で。\n\nだから今は、連絡はできないの。\n邪魔しないであげて。ね。", "cands": ["それ、閉じ込めてるんじゃないですか", "いつ、出てくるんですか", "嬰子さんも、そのお部屋に入ったことがあるんですか"]}, "12": {"uke": {"A": "閉じ込めてないよ。鍵は、こんこんちゃんの中にあるの。", "B": "本人が決めたら。", "C": "……あるよ。昔の話、してもいい？"}, "body": "前に、会社を辞めた理由を聞いたよね。\n\n私のロッカーにね、小さなカメラがついてたの。仕事を教えてくれてた先輩が、つけてた。見つけたとき、こわくて、手がずっと冷たかった。\n\nその人は会社をクビになって、私も会社を辞めた。夜、眠れなくなったから。走ることだけは、やめなかったの。走ってるあいだは、何も考えなくていいから。\n\nその年の誕生日にね、玄関のドアノブに、小さな袋がかかってた。その人からだった。こわかった。でもね、私の誕生日を覚えてたのは、世界でその人だけだったの。\n\n走る会で知り合った人に、ある勉強会に誘われてね。こわい気持ちは書き換えられるって、そこで教わった。\n\nだから、次の誕生日に、私からその人に会いに行ったの。許してあげる、って言ったら、その人、泣いて、なんでもするって言った。\n\nそのとき、生まれて初めて、頭の中が静かになったの。私、それを恋だと思った。\n\nそれからずっと、その人は私のそばにいる。", "cands": ["その人って……", "それは、恋じゃなくて", "こわかったんですね"]}, "13": {"uke": {"A": "名前は言わないよ。あなたなら、もうわかるでしょう。", "B": "……そうかもね。でも、ほかのやり方を知らなかったの。", "C": "うん。……そうだね。こわかった。"}, "body": "ちかげちゃんって子がね、私のこと、悪い人だって言ってまわってるの。\n\nあの子のお姉ちゃんのつぐみちゃんは、いま本当に幸せなんだよ。\n結婚して、赤ちゃんもいて。\n\n幸せって、外から見るとおかしく見えることがあるの。\n\nあなたは、どっちを信じる？", "cands": ["ちかげさんを信じます", "つぐみさんに会って、確かめたいです", "まだ、わかりません"]}, "14": {"uke": {}, "body": "こわい", "cands": []}, "15": {"uke": {"A": "ちかげちゃんのこと、信じてあげて。あの子、本当はやさしい子だから。", "B": "会えたら、よろしくね。つぐみちゃん、きっと笑って出てくるよ。", "C": "わからない、でいいんだよ。"}, "body": "ごめんね、さっきの、まちがえて送っちゃった。\n下書きに入ってたの。宛先のないやつ。\n\n気にしないで。大丈夫、大丈夫。", "cands": ["こわいって、何がですか", "大丈夫ですか", "見なかったことにします"]}, "16": {"uke": {"A": "……わからない。わからないの。", "B": "大丈夫、大丈夫。……って、いつも私が言うほうなのに。", "C": "ありがとう。あなたは、やさしいね。"}, "body": "ねえ、ひとつ聞いていい？\n\n人は、地獄の中でも生きていけると思う？\n\n私は、思わない。\nだから、書き換えるの。地獄を、地獄じゃないものに。\n\nこんこんちゃんも、つぐみちゃんも、先生も、私が書き換えた。\nみんな、いま穏やかだよ。", "cands": ["生きていけると思います", "生きていけないと思います", "わかりません"]}, "17": {"uke": {"A": "そっか。……あなたは強いんだね。それとも、本当の地獄を、まだ知らないだけかな。", "B": "でしょう。同じだね、私たち。", "C": "わからないままでいられるの、ちょっとうらやましい。"}, "body": "ここまで来てくれたんだね。\n\n一度目は、だれでも迷うの。二度目に来る人は、もう決めている人。\nあなたの「会いたい」は、まちがっていません。\n\nお部屋をひとつ、空けておきます。", "cands": ["行きません", "こんこんちゃんを、返してください", "……考えます"]}, "18": {"uke": {"A": "……来ないんだね。うん、それでいいよ。", "B": "返したよ。もう、返しちゃった。", "C": "うん。考えて。考えるのは、悪いことじゃないから。"}, "body": "こんこんちゃん、お部屋から出ていったよ。\nお友達が、迎えに来たんだって。\n\nほっぺたを叩かれて、目がさめたって。\n\n……いいな。\n私には、叩いてくれる人、いなかったから。", "cands": ["嬰子さんは、これからどうするんですか", "こんこんちゃんが無事で、よかったです", "叩いてほしかったんですか"]}, "19": {"uke": {"A": "わからない。決めるのは、こんこんちゃん。", "B": "うん。よかったね。", "C": "……どうだろう。叩かれたら、何か変わってたのかな。"}, "body": "こんこんちゃんがね、私と話しに来てくれたの。\n\nこんこんちゃんの前では、ずっと「嬰子たそ」でいたの。ファンで、友だちで、なんでもわかってるお姉さん。でもさっき、ただの私として聞いちゃった。どうする？って。\n\n人の気持ちは、だいたいわかるつもりでいたの。動かし方も。でも、こんこんちゃんのことだけは、わからないまま好きだった。\n\nだから、私のことをどうするかは、こんこんちゃんに決めてもらうことにした。変だよね。ずっと人のことを決めてきたのに、最後は決めてもらうの。", "cands": ["嬰子さんは、どうしてほしいんですか", "それは、ずるいです", "（何も書かずに送る）"]}, "20": {"uke": {"A": "どうしてほしいか。……やっと、ひとつだけわかった。", "B": "うん。ずるいね。知ってる。", "C": "黙っていてくれて、ありがとう。"}, "body": "この連絡室は、今日で閉じます。\n\n先生がね、あとのことは全部自分がやるって。はじめて、私に何も聞かずに決めたの。\n\nブレスレットは、外していいよ。\n最初から、ただの青い石だから。\n\n最後に、ずっと下書きにしてたのを、ちゃんと送るね。\n今度は、宛先をつけて。\n\nこわかった。\nずっと、こわかった。\n\n大丈夫、じゃなかったよ。", "cands": []}};
+const SILENT = '（何も書かずに送る）';
+const STATUS = { 6: '体験会員', 17: '入室待ち', 18: '入室取り消し', 20: '閉室' };
+const SYS = { 6: '会員ステータスが「体験会員」になりました', 17: 'お部屋の準備が整いました', 18: '入室の予定が取り消されました', 20: 'この連絡室は閉じられました' };
+// 重い通は、書いては止まる（ためらい）を多めに
+const HEAVY = { 9: 1, 12: 1, 16: 1, 18: 1, 19: 1, 20: 1 };
+
+const $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hhmm = d => { d = new Date(d); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+const day = d => { d = new Date(d); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
+
+const fresh = () => ({ log: [{ k: 'welcome', t: Date.now() }], ev: [], hold: null, next: 1, closed: false, status: '相談受付中', seen: Date.now() - 37 * 60000, typing: false });
+let st = fresh();
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.log && s.ev) st = s; } catch (e) {}
+if (/^#reset/.test(location.hash)) { st = fresh(); history.replaceState(null, '', location.pathname); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+if (TEST) $('testbar').hidden = false;
+
+// ===== 返事の組み立て：段落ごとに吹き出しを分け、人が打つ速さで並べる =====
+function bubbles(n, choice) {
+  const m = MAILS[n];
+  if (n === 10) return [{ video: true }];
+  let parts = m.body.split(/\n\n+/);
+  if (n !== 14 && choice && m.uke[choice]) parts.unshift(m.uke[choice]);
+  if (n === 8 && new Date().getHours() < 5) parts.unshift('こんな時間まで起きてるの？');
+  return parts.map(t => ({ text: t }));
+}
+const typeTime = t => R(1.5, 3) + (t.length / (2.6 + Math.random() * 1.4)) * 1000 * SP;   // 1秒に3〜4文字
+
+function plan(n, choice, from) {
+  let t = from;
+  const ev = [];
+  if (n === 14) {                                   // 誤送信：打っている気配なしで、いきなり届く
+    t += R(40, 50); ev.push({ at: t, kind: 'msg', n, text: MAILS[14].body });
+    return ev;
+  }
+  t += R(4, 25);                                    // 読んでから考える
+  bubbles(n, choice).forEach((b, i, all) => {
+    if (b.video) {                                  // 動画は「送信中」に少し時間がかかる
+      ev.push({ at: t, kind: 'on' }); t += R(9, 16);
+      ev.push({ at: t, kind: 'msg', n, video: true, last: true }); return;
+    }
+    const dur = typeTime(b.text);
+    if (HEAVY[n] && Math.random() < 0.55) {        // 打ちかけて、止まって、また打つ
+      ev.push({ at: t, kind: 'on' }); t += dur * 0.5;
+      ev.push({ at: t, kind: 'off' }); t += R(4, 12);
+      ev.push({ at: t, kind: 'on' }); t += dur * 0.6;
+    } else { ev.push({ at: t, kind: 'on' }); t += dur; }
+    ev.push({ at: t, kind: 'msg', n, text: b.text, last: i === all.length - 1 });
+    t += R(0.8, 3);
+  });
+  return ev;
+}
+function onSend(n, choice, now) {
+  // 既読がつくまで：連続でやり取りしている最中は早く、間があいていれば遅い
+  const active = now - st.seen < 5 * 60000;
+  const readAt = now + (active ? R(3, 20) : R(25, 150));
+  st.ev.push({ at: readAt, kind: 'read' });
+  if (n >= 18 && !TEST && Date.now() < RESCUE_AT) { st.hold = { n, choice }; return; }
+  if (n === 14) {
+    st.ev.push(...plan(14, choice, readAt), ...plan(15, choice, readAt + R(40, 50) + R(15, 25)));
+  } else st.ev.push(...plan(n, choice, readAt));
+}
+
+function tick() {
+  const now = Date.now(); let ch = false;
+  if (st.hold && (TEST || now >= RESCUE_AT)) { st.ev.push(...plan(st.hold.n, st.hold.choice, now + R(20, 90))); st.hold = null; ch = true; }
+  st.ev.sort((a, b) => a.at - b.at);
+  while (st.ev.length && now >= st.ev[0].at) {
+    const e = st.ev.shift(); ch = true; st.seen = Math.max(st.seen, e.at);
+    if (e.kind === 'read') { for (const m of st.log) if (m.k === 'me') m.read = true; }
+    else if (e.kind === 'on') st.typing = true;
+    else if (e.kind === 'off') st.typing = false;
+    else if (e.kind === 'msg') {
+      st.typing = false;
+      st.log.push(e.video ? { k: 'her', n: e.n, video: true, t: e.at } : { k: 'her', n: e.n, text: e.text, t: e.at });
+      if (e.last || e.n === 14) {
+        if (SYS[e.n]) st.log.push({ k: 'sys', text: SYS[e.n], t: e.at });
+        if (STATUS[e.n]) st.status = STATUS[e.n];
+        if (e.n === 20) st.closed = true;
+      }
+    }
+  }
+  if (ch) { save(); render(); } else presence();
+  if (TEST) $('tstate').textContent = `　残りの動き：${st.ev.length}${st.hold ? '（救出待ち）' : ''}`;
+}
+function presence() {
+  const p = $('presence'), now = Date.now();
+  const on = st.typing || st.ev.some(e => e.kind !== 'read' && e.at - now < 60000 * SP) || now - st.seen < 3 * 60000;
+  p.className = 'pres' + (on && !st.closed ? ' on' : '');
+  const min = Math.max(1, Math.round((now - st.seen) / 60000));
+  p.textContent = st.closed ? '' : on ? 'オンライン' : min < 60 ? `最終ログイン ${min}分前` : `最終ログイン ${Math.round(min / 60)}時間前`;
+}
+
+let choice = null;
+function cands() { for (let i = st.log.length - 1; i >= 0; i--) { const e = st.log[i]; if (e.k === 'her') { const c = MAILS[e.n].cands; return c && c.length ? c : null; } } return null; }
+const waiting = () => st.ev.length > 0 || !!st.hold;
+
+function render() {
+  let h = '', lastDay = '', prev = null;
+  for (const e of st.log) {
+    const d = day(e.t); if (d !== lastDay) { h += `<div class="chip">${d}</div>`; lastDay = d; }
+    const cont = prev && prev.k === e.k && e.k === 'her' && e.t - prev.t < 120000;   // 続けて届いた吹き出しはアイコンを省く
+    if (e.k === 'welcome') h += `<div class="tm0">${hhmm(e.t)}</div><div class="req"><h4>会員連絡室</h4><p>龍宮の会員連絡室です。<br>こわいこと、話したいこと、なんでもお書きください。<br>担当の嬰子が、順番にお返事いたします。</p></div><p class="caution">※メッセージの内容は必要に応じて龍宮で確認しています。</p>`;
+    else if (e.k === 'me') h += `<div class="msg me"><div class="side">${e.read ? '既読<br>' : ''}${hhmm(e.t)}</div><div class="bub">${e.body ? esc(e.body) : '<span style="color:#999">（本文なし）</span>'}</div></div>`;
+    else if (e.k === 'her') { const av = cont ? '<span class="ava" style="visibility:hidden"></span>' : '<span class="ava"></span>';
+      h += e.video
+        ? `<div class="msg her">${av}<div class="vid"><button class="vthumb" type="button" data-yt="1" aria-label="動画を再生"><img src="https://i.ytimg.com/vi/${YT}/hqdefault.jpg" alt=""><span class="play"></span></button><p>IMG_1113.MP4</p></div><div class="side">${hhmm(e.t)}</div></div>`
+        : `<div class="msg her" style="${cont ? 'margin-top:4px' : ''}">${av}<div class="bub">${esc(e.text)}</div><div class="side">${hhmm(e.t)}</div></div>`; }
+    else if (e.k === 'sys') h += `<div class="tm0">${hhmm(e.t)}</div><div class="sys">${esc(e.text)}</div>`;
+    prev = e;
+  }
+  if (st.typing) h += `<div class="msg her typing"><span class="ava"></span><div class="bub"><i></i><i></i><i></i></div></div>`;
+  const th = $('thread'), atBottom = th.scrollHeight - th.scrollTop - th.clientHeight < 120;
+  th.innerHTML = h;
+  if (atBottom || render.first !== false) th.scrollTop = th.scrollHeight;
+  render.first = false;
+  $('status').textContent = st.status;
+  $('stnote') && ($('stnote').textContent = st.closed ? 'この連絡室は閉じられました。' : st.status === '入室待ち' ? 'お部屋をひとつ、空けてあります。' : '担当の嬰子が、順番にお返事いたします。');
+  $('send').disabled = st.closed;
+  $('body').disabled = st.closed;
+  $('body').placeholder = st.closed ? 'この連絡室は閉じられました' : 'メッセージを入力';
+  const c = cands(), sg = $('sugg');
+  sg.hidden = !c || waiting() || st.closed;
+  if (!sg.hidden) sg.innerHTML = c.map((t, i) => `<button type="button" data-k="${'ABC'[i]}" aria-pressed="${choice === 'ABC'[i]}">${esc(t === SILENT ? '何も書かずに送る' : t)}</button>`).join('');
+  presence();
+}
+$('sugg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  choice = b.dataset.k; const t = cands()['ABC'.indexOf(choice)];
+  $('body').value = t === SILENT ? '' : t; render(); $('body').focus();
+});
+$('body').addEventListener('input', () => {
+  const b = $('body'); b.style.height = 'auto'; b.style.height = b.scrollHeight + 2 + 'px';
+  if (!b.value.trim() && choice && cands() && cands()['ABC'.indexOf(choice)] !== SILENT) { choice = null; render(); }
+});
+$('body').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('f').requestSubmit(); });
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  if (st.closed) return;
+  const body = $('body').value.trim();
+  const silent = choice && cands() && cands()['ABC'.indexOf(choice)] === SILENT;
+  if (!body && !silent) { $('body').focus(); return; }
+  const now = Date.now();
+  if (waiting()) {
+    // 返事を待っている間に送った分は、会話を進めずに既読だけつく
+    st.log.push({ k: 'me', body, t: now, read: false });
+    if (!st.ev.some(e => e.kind === 'read')) st.ev.push({ at: now + R(3, 30), kind: 'read' });
+  } else {
+    const n = st.next;
+    st.log.push({ k: 'me', body, t: now, read: false });
+    if (n <= 20) { onSend(n, choice, now); st.next = n === 14 ? 16 : n + 1; }
+  }
+  choice = null; $('body').value = ''; $('body').style.height = ''; save();
+  render.first = true; render(); tick();
+});
+
+$('tnow').onclick = () => { st.ev.sort((a, b) => a.at - b.at); const nm = st.ev.findIndex(e => e.kind === 'msg'); if (nm >= 0) { const shift = st.ev[nm].at - Date.now(); for (const e of st.ev) e.at -= shift; } tick(); };
+$('treset').onclick = () => { st = fresh(); choice = null; save(); render.first = true; render(); tick(); };
+render(); tick(); setInterval(tick, 500);
+}
+</script>
+<div id="ytm"><div class="box"><button class="x" type="button" aria-label="閉じる">×</button><div id="ytf"></div></div></div>
+<script>
+document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-yt]");var m=document.getElementById("ytm");
+if(t){document.getElementById("ytf").innerHTML='<iframe src="https://www.youtube.com/embed/'+YT+'?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';m.classList.add("on");}
+else if(ev.target===m||(ev.target.classList&&ev.target.classList.contains("x"))){m.classList.remove("on");document.getElementById("ytf").innerHTML="";}});
+</script>
+</body>
+</html>

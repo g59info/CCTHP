@@ -1,0 +1,76 @@
+/* V01: desktop-only presentation; do not modify game input or internal resolution. */
+html.mgs-pc-guide-active {
+  --mgs-pc-native-width: 816px;
+  --mgs-pc-reserve: 54px;
+  --mgs-pc-game-w: max(1px, min(var(--mgs-pc-native-width), calc(100vw - 16px), calc((100vh - var(--mgs-pc-reserve) - 8px) * 1.3076923076923077)));
+  --mgs-pc-game-h: calc(var(--mgs-pc-game-w) * 0.7647058823529412);
+  --mgs-pc-game-top: max(8px, min(calc((100vh - var(--mgs-pc-game-h)) / 2), calc(100vh - var(--mgs-pc-reserve) - var(--mgs-pc-game-h))));
+  --mgs-pc-game-left: calc((100vw - var(--mgs-pc-game-w)) / 2);
+}
+@media (max-width: 560px) {
+  html.mgs-pc-guide-active { --mgs-pc-reserve: 84px; }
+}
+html.mgs-pc-guide-active,
+html.mgs-pc-guide-active body,
+html.mgs-pc-guide-active #mgs-startup {
+  background: #303035 !important;
+}
+html.mgs-pc-guide-active #gameCanvas,
+html.mgs-pc-guide-active #gameVideo,
+html.mgs-pc-guide-active #mgs-startup .mgs-startup-content {
+  position: fixed !important;
+  left: var(--mgs-pc-game-left) !important;
+  top: var(--mgs-pc-game-top) !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  width: var(--mgs-pc-game-w) !important;
+  height: var(--mgs-pc-game-h) !important;
+}
+/* Outline does not consume space or change the 816:624 aspect ratio. */
+html.mgs-pc-guide-active #gameCanvas,
+html.mgs-pc-guide-active #mgs-startup .mgs-startup-content {
+  outline: 2px solid #111113;
+}
+/* Keep the desktop guide and charcoal surround visible during retry. */
+html.mgs-pc-guide-active #checkpoint-retry-overlay {
+  left: var(--mgs-pc-game-left) !important;
+  top: var(--mgs-pc-game-top) !important;
+  width: var(--mgs-pc-game-w) !important;
+  height: var(--mgs-pc-game-h) !important;
+}
+#mgs-pc-guide { display: none; }
+html.mgs-pc-guide-active #mgs-pc-guide {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  top: calc(var(--mgs-pc-game-top) + var(--mgs-pc-game-h) + 10px);
+  z-index: 10001;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 16px;
+  color: #c5c5cc;
+  font: 12px/1.25 Arial, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.mgs-pc-guide-active.mgs-boot-error #mgs-pc-guide { display: none; }
+#mgs-pc-guide .mgs-pc-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#mgs-pc-guide kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 5px;
+  border: 1px solid #77777d;
+  border-radius: 4px;
+  background: #222226;
+  color: #eeeeee;
+  font: 600 13px/1 Arial, sans-serif;
+  box-shadow: 0 1px 0 #111113;
+}

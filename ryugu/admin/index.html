@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex,nofollow"><title>管理画面 ログイン</title><link rel="icon" href="../img/logo.svg">
+<style>body{margin:0;background:#eef0f2;font-family:-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;color:#333}
+.box{max-width:340px;margin:12vh auto;background:#fff;border:1px solid #d5d9de;padding:28px 30px}h1{font-size:15px;margin:0 0 18px;color:#555;font-weight:600}
+label{display:block;font-size:12px;color:#666;margin:12px 0 4px}input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #c8cdd3;font-size:14px}
+button{margin-top:18px;width:100%;padding:9px;background:#3b4a5a;color:#fff;border:0;font-size:14px;cursor:pointer}.err{color:#b33;font-size:12px;margin-top:12px}
+.ft{text-align:center;font-size:11px;color:#999;margin-top:14px}</style></head><body>
+<form class="box" id="f"><h1>RYUGU 管理画面</h1><label for="u">ID</label><input id="u" autocomplete="off" required>
+<label for="p">パスワード</label><input id="p" type="password" autocomplete="off" required><button type="submit">ログイン</button>
+<p class="err" id="e" hidden>IDまたはパスワードが違います。</p></form><p class="ft">ヒーリングサロン龍宮 管理システム</p>
+<script src="../assets/argon2.min.js"></script><script src="../assets/g59lock.js"></script><script>(function(){var E="akSWBDGq9bAuG0EORy6+Bm9zCCy8uJf8oAQGVakK62obQ6WuidRKGtEK8PD1+BjggRiHuA==";function n(v){return v.normalize('NFKC').trim().toLowerCase()}
+var f=document.getElementById("f");f.addEventListener("submit",async function(ev){ev.preventDefault();var b=f.querySelector("button,input[type=submit]");G59L.busy(b,true);document.getElementById("e").hidden=true;var r=null;try{r=await G59L.open(n(u.value)+"/"+n(p.value),"ryugu-admin",E)}catch(x){}G59L.busy(b,false);if(r){location.href=r.p}else{document.getElementById("e").hidden=false}})})();</script>
+</body></html>

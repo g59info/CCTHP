@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>カルト団体検索くん｜カルト被害ゼロネットワーク</title><link rel="stylesheet" href="ks.css"></head><body>
+<div class="top"><div>文字サイズ：<a>標準</a>｜<a>大</a>　　<a href="contact.html">お問い合わせ</a></div></div>
+<header><div class="hw"><a class="logo" href="index.html"><svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="#1f3b63"/><path d="M13 25l7 7 14-16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+<span><b>カルト被害ゼロネットワーク</b><small>破壊的カルトの被害を、ひとつでも減らすために</small></span></a><a class="hs" href="search.html">カルト団体検索くん ›</a></div></header>
+<nav class="gn"><div><a href="index.html">HOME</a><a href="about.html">私たちについて</a><a href="search.html" class=on>カルト団体検索くん</a><a href="news.html">お知らせ</a><a href="lecturer.html">講師派遣</a><a href="qa.html">ご家族の方へ Q&amp;A</a><a href="dvd.html">啓発DVD・チラシ</a><a href="contact.html">お問い合わせ</a></div></nav>
+<main class="two"><div class="mc"><p class="bc"><a href="index.html">HOME</a> ＞ カルト団体検索くん</p><h1 class="pt">カルト団体検索くん</h1>
+<div class="sbox"><p>寄せられた情報から、団体名・サービス名で検索できます（ひらがな・カタカナ・一部だけでも可）。掲載は寄せられた情報をまとめたもので、団体を断定するものではありません。</p>
+<form class="sb" id="f"><input id="q" name="q" placeholder="団体名・サービス名を入力" autocomplete="off"><button>検索</button></form></div><div id="out"><p class="none">団体名・サービス名を入力してください。現在 <b>316</b> 団体の情報を掲載しています。</p></div>
+<script src="data.js"></script><script>
+(function(){function n(s){s=(s||'').normalize('NFKC').toLowerCase().replace(/[\s　・、。！!？?「」『』（）()]/g,'');return s.replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0x60)})}
+function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function show(q){var out=document.getElementById('out');if(!q)return;var nq=n(q),hits=DB.filter(function(d){if(d.hid)return d.k.some(function(k){var nk=n(k);return nk.length>=2&&nq.indexOf(nk)>=0});return[d.n].concat(d.k).concat(d.tag).some(function(k){var nk=n(k);return nq.length>=2&&(nk.indexOf(nq)>=0||(nk.length>=2&&nq.indexOf(nk)>=0))})});
+out.innerHTML='<h2>「'+esc(q)+'」の検索結果：'+hits.length+'件</h2>'+(hits.length?hits.map(function(d){return '<div class="res"><h3><a href="dantai-'+d.id+'.html">'+d.n+'</a><span class="lv l'+d.lv+'">'+d.lvname+'</span></h3><div class="tags">'+d.tag.map(function(t){return'<span>'+t+'</span>'}).join('')+'</div><p>'+d.body.split('<br>')[0]+'</p><p class="meta">情報提供：'+d.cnt+'件　／　最終更新：'+d.up+'　<a href="dantai-'+d.id+'.html">くわしく見る ›</a></p></div>'}).join(''):'<p class="none">見つかりませんでした。別の言葉でもお試しください。</p>')}
+var qi=document.getElementById('q');document.getElementById('f').onsubmit=function(e){e.preventDefault();history.replaceState(null,'','?q='+encodeURIComponent(qi.value));show(qi.value.trim())};
+var u=new URLSearchParams(location.search).get('q');if(u){qi.value=u;show(u)}})()</script></div><aside><div class="sw"><p class="st">カルト団体検索くん</p><form action="search.html"><input name="q" placeholder="団体名・サービス名"><button>検索</button></form></div>
+<div class="sw"><p class="st">最近の記事</p><ul><li><a href="news-12.html">「復縁」をうたう会員制の集まりについて、ご家族からの情報提供が続いています</a></li><li><a href="news-11.html">「トラウマ克服」「怖いを書き換える」をうたうセミナーにご注意ください</a></li><li><a href="news-10.html">ゲーム形式の「プログラム」を入口にした勧誘について</a></li><li><a href="news-09.html">都内の高校で予防講演を行いました</a></li><li><a href="news-08.html">啓発チラシ（ご家族向け）を改訂しました</a></li></ul></div>
+<div class="sw"><p class="st">カテゴリー</p><ul><li><a href="news.html">お知らせ</a></li><li><a href="statement.html">声明・報告</a></li><li><a href="news.html">活動報告</a></li><li><a href="news.html">注意喚起</a></li></ul></div>
+<div class="sw"><p class="st">アーカイブ</p><ul><li><a href="news.html">2026年12月</a></li><li><a href="news.html">2026年11月</a></li><li><a href="news.html">2026年10月</a></li><li><a href="news.html">2026年9月</a></li></ul></div></aside></main>
+<footer><div class="fw"><b style="color:#fff">カルト被害ゼロネットワーク</b>　事務局 FAX：（フィクションのため番号はありません）<nav><a href="index.html">HOME</a><a href="about.html">私たちについて</a><a href="search.html">カルト団体検索くん</a><a href="news.html">お知らせ</a><a href="lecturer.html">講師派遣</a><a href="qa.html">ご家族の方へ Q&amp;A</a><a href="dvd.html">啓発DVD・チラシ</a><a href="contact.html">お問い合わせ</a><a href="links.html">参考リンク・書籍</a><a href="statement.html">声明・報告</a></nav>
+<p class="fic">VTuberグループ「GΔ59」のプロモーションのためのフィクションサイトです。一部生成AIが使われております。登場する団体・人物はすべて架空です。</p>
+<div class="cp"><span>© 2026 カルト被害ゼロネットワーク</span><a href="#">PAGE TOP ▲</a></div></div></footer><!-- 調査資料（非公開）：天水の儀の記録 https://youtu.be/K1DfhbyXYLY -->
+<div hidden aria-hidden="true" style="display:none" data-note="staff">【編集部用】未掲載の団体の資料：https://youtu.be/a6BKAFS7PEM</div>
+</body></html>

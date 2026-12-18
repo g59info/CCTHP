@@ -1,0 +1,364 @@
+/* MGS mobile UI V01: layout-only, independent of MZ's canvas. */
+#mgs-mobile-ui[hidden] { display: none !important; }
+#mgs-mobile-ui {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+  z-index: 8;
+  pointer-events: none;
+  font-family: Arial, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  color: #fff;
+}
+#mgs-mobile-ui .mgs-group {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+#mgs-mobile-ui .mgs-pad {
+  width: var(--mgs-pad, 120px);
+  height: var(--mgs-pad, 120px);
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+}
+#mgs-mobile-ui button, #mgs-mobile-ui .mgs-pad-center {
+  box-sizing: border-box;
+  background: #555b64;
+  border: 1px solid #a1a7b1;
+  color: #fff;
+  font: bold 16px Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  touch-action: none;
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: auto;
+}
+#mgs-mobile-ui button:active { background: #858b96; }
+#mgs-mobile-ui .mgs-pad button { border-radius: 4px; }
+#mgs-mobile-ui .mgs-pad-center { grid-area: 2 / 2; pointer-events: none; }
+#mgs-mobile-ui .mgs-up { grid-area: 1 / 2; }
+#mgs-mobile-ui .mgs-left { grid-area: 2 / 1; }
+#mgs-mobile-ui .mgs-right { grid-area: 2 / 3; }
+#mgs-mobile-ui .mgs-down { grid-area: 3 / 2; }
+#mgs-mobile-ui .mgs-actions {
+  display: grid;
+  grid-template-columns: repeat(2, var(--mgs-ab, 50px));
+  column-gap: 8px;
+  row-gap: 18px;
+  justify-items: center;
+}
+#mgs-mobile-ui .mgs-main {
+  width: var(--mgs-ab, 50px);
+  height: var(--mgs-ab, 50px);
+  border-radius: 50%;
+  font-size: 20px;
+}
+#mgs-mobile-ui .mgs-sub {
+  width: 100%;
+  height: 30px;
+  border-radius: 6px;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+#mgs-mobile-ui .mgs-group[data-overlap="true"] button,
+#mgs-mobile-ui .mgs-group[data-overlap="true"] .mgs-pad-center {
+  background: rgba(68, 73, 81, .78);
+}
+#mgs-mobile-ui .mgs-group[data-overlap="true"] button:active { background: #858b96; }
+
+/* V03: transparent D-pad hit area and native long-press suppression. */
+#mgs-mobile-ui .mgs-pad-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#mgs-mobile-ui .mgs-pad button { pointer-events: none; }
+#mgs-mobile-ui .mgs-pad button.mgs-held,
+#mgs-mobile-ui .mgs-pad[data-overlap="true"] button.mgs-held { background: #858b96; }
+#mgs-mobile-ui, #mgs-mobile-ui * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+html.mgs-mobile-touch-lock #gameCanvas {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* V05: all non-browser-chrome page surfaces, only after a playable scene starts. */
+html.mgs-mobile-native-lock,
+html.mgs-mobile-native-lock body,
+html.mgs-mobile-native-lock body * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* V14: portrait only. Maintain the 816:624 display ratio and reserve
+   space for the same V13 controls below the game. Safe areas are excluded.
+   Canvas, video and startup stage share the same CSS rectangle. */
+html.mgs-mobile-portrait {
+  --mgs-portrait-vh: 100vh;
+  --mgs-portrait-h: max(1px, min(
+    calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) * 0.7647058823529412),
+    calc(var(--mgs-portrait-vh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 196px)
+  ));
+}
+@supports (height: 100dvh) {
+  html.mgs-mobile-portrait { --mgs-portrait-vh: 100dvh; }
+}
+html.mgs-mobile-portrait #gameCanvas,
+html.mgs-mobile-portrait #gameVideo,
+html.mgs-mobile-portrait #mgs-startup .mgs-startup-content {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+  bottom: auto !important;
+  left: env(safe-area-inset-left, 0px) !important;
+  right: env(safe-area-inset-right, 0px) !important;
+  margin: 0 auto !important;
+  width: calc(var(--mgs-portrait-h) * 1.3076923076923077) !important;
+  height: var(--mgs-portrait-h) !important;
+}
+
+/* V15: approved Kenney Style A skin. Only paint properties; layout and touch geometry remain V14. */
+#mgs-mobile-ui {
+  --mgs-skin-pad: url("data:image/png;base64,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");
+  --mgs-skin-main: url("data:image/png;base64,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");
+  --mgs-skin-sub: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAACACAYAAADktbcKAAARrElEQVR4nO3d22sk2X0H8O/51aWrW93qWo2EbfIwetnnUQYWG+PZ6ZgNhGRBwgwePeyyncSY+GVX/gus/8DaPMQm5NIGY2bAGC0kS0iWpOUJi43B7n32i5aEeHdnRlOt7i5V1+WcPJRao9Ho0qe6+iLp94FmZzQ6l2b5/erUqXNOCVxB6+vv3gLgmqZckRIugGUiLB//HSmxTETLpxRn14yU0iNC6+WfowkASUItIeA9ePC3O5Pu27iJaXdgVOvr794ikmsAVqTEyslAZyxPUmKXCK0kQVMIal32pHDpEsD6+ns3lUrWDAM1KVEjgjvtPrHrTUo0idCUkpqXLSFcigQwCHohsMFXeDbLpIRHhK3LkgxmOgHcv//uqhBygwi1afeFMV1SYlcpbAphNB88eP/TaffnNDOXAN56a70aRa/UhRB8tWdXSeNnP/u7v5x2J06amQTw1lvrVSkXtqTEGt/Xs6soHRGoLct61vjpTx+0p90fYAYSwOEVfwMQG0Jw4LOrTynsAmrr4cMfvT/tvkw1Ady//zerADU48Nl1pBR2hZD1Bw9+PLXJwqkkgPX1795SymwIgZVptM/YLFEK25a1V5/GbcHEE8D9+997D8AmX/UZe04peAA2Hj780U8m2e7EEkB61Tf4qs/YOZRS25blTWw0MJEEkN7riwnf6z//akSEMDx44V8Nw4JhmJPrDptZSRIjSaIXfmaaNogMSCmP/VRNpD/p3ECy9uDB338y7rbGngDu3//eDwBsjrMNIdKvoZRCkoTo9w8QRSGSJEYUheNsml1xpkkwTQeWZcMwTBQKJRiGeZQYlBprUtgY95OCsSWA9PGeuwWgPo7606AXCEMfYRig3w842NlEEAnYdhGlUhmW5UAIAqDGlQy2Hj788ffHUTEwpgSQBv98E6CVfGsWECIN+iDw4fvdfKtnLINCoYBisYJSaf5wZJB3MpDblrU/lnmB3BPA+vpf31TK2M4z+IUQSJIEQdBFr9eGlJO5F2NMx2BkUC5XYZoFKCUvLjQ02bKs/VreSSDXBJDO9FMTyGeybxD4vZ7HV3t2aRAJlEoVzM25EIJyTASylU4O/mNuG4tySwCHV/4Wcgl+AiDQ6z1Dt7s/enWMTcHzRPAKhACUSnKoVe5aVnclr5FALgmgVluvLi2Vm3kM+w3DRK/nodPxRu4XY7OASGB+/gYcp4wkiXOoUbYeP+7Wms3Rk8DICSCv4Cci9PsBej2PZ/PZlVQoFDA/vwQiOrG+IIt8ksBICSC/4Dd4uM+ujWp1AcViBUky6i3B6EmARml+aWluC8AKIJHtk1759/b+wMHPro12ew+e9xhEhOyxIwFg5TAGM8ucAO7d+84PAVHP3DCZACQeP/4fHvKzaycIfOztfYZ0ucAo12FRT2MxY+kshe7d+847QqCRtVEiE/2+D897krUKxq4EIgHXXYJl2SPNCyiF+s9//g/aOwm1E8Dq6ndvWZZs6ZYbMAwTQdBFu72XtQrGrhzXXYRlOSOtGYgiWvngA70NRFpjj1ptvWpZybZWr44xDAudzh4HP2MneN4ThKEPIbLvULWsZLtWW6/qlNFKAAsLc1sAltNtkXofIQi+3+YVfYydod3eQxh2jzYX6X+wfBijQxs6Ady7V3+HKNvOPiEMRFHAi3sYu0C7vYcoCiCEkak8Eer37tXfGfb3h5oDqNXWq4uLc7vIsMx3EPw84cfY8J7PCWRaK+A9edJbHmZ9wFAjgIWFUgOZ1vgLJEmM/f2n+kUZu8Y878nhsuFMD+rcw5i90IW1f+tbf3UXSF+TrGuwyIe37zKmj0jgxo0/GmX/QO0Xv/inc48cH2IEIBtZWrYsG+32Ew5+xjKSUuHZs/+DZdlZa2hc9BvnJoC1tfoPAFrWbdYwTLTbT3iFH2MjimOJdvtJxgNsaTmN4bOdeQtQq61XFxZKu9C89yciRFHAz/oZy1G1ugDLKmQZUXt7e/6ZE4JnjgBc19kApKu7QUEIQqfzTLeTjLFzdDrPDh8Nam8actNYPt2pI4D06m/vAuTqdNKyHHje5+j3+zrFGGNDKBQKcN0vIYoCzZLS29sLTx0FnDoCcF1nQ0pypQSG/QAGgqDLwc/YmPT7ffT7PgBj6LhMP3TmKODUBKCU/oq/dJ0/D/0ZG6f9/acwDEu73Fkx/VICWF19+x0h5LLOfYZpGgiCfX7kx9iYSakQBPswTb35ACHk8urq2y8tEX4pAQihf8iHEAav82dsQjodL9NegdNi+4UE8Oab374JoKZTqWla6PU87c4wxrI7ONiHaWrfCtQOY/zICwnAMOwN3RoNw0IQ9HSLMcZG4PudTKOAkzF+4haA1nQqM00Lvs/3/oxNWjoX0M0wCngxxo8SwOrq27cAtaxU+mLDYT6GYeHggE/zZWwaer02DMMeOl7TF5aq5TTWU0cJIElUTa95gSgKEMd5vgCRMTYsKRWi6AC6W4aPx/pRAjAMrOlUYlk2gsDXapgxlq8g8LV3Cx6PdQLSpb+AqOlUkt7/8/l+jE2T73cz7BQUtcHhoQQApZK5onfAp0AYHuTyBRhjo+n3fQghoBPDacwfJgDDkDWdBk3T5OE/YzMiDAPtpwGDmCcAUAo1nc0FhmEjDDkBMDYLwtCHYVhaG4SUShf8EQAIgRXdRnn2n7HZkCUWBzEv3nzz2zeFMHeHLWgY5uFhn19oN8oYGw/XXQQArQNElYqXSUp7Wach07T4rD/GZkwch9rzAFLay0QUr+gUEsLgJwCMzZgo6mvvDSCKV0gIvWO/0kM/eQTA2CyJohBEWq/6hBDkmkrJFZ1ChmHy5h/GZoyU6foczdeLr5CUwx/7LQTx8J+xGRXHodbrxaWES0TDJwCibG8sZYxNBtHwG4OI4BKgtwYgjiPNLjHGJiGK+tDcGbiiNWtgGNYoLypkjI2RlFJ7Y5CZbg5gjF0dw8e0KXlFL2NXik5M6z04ZIxdKZq3ADxcYGy2SejENI8AGLvGOAEwdo1pTQLyhCFjsy1J5PgmAeM4zHAAIWNsEizL1l6nQ4BsDv+WUWR5HxljbAKeL9Uf+q3BTa0RgJRJbp1ljOVPN0ZJKXg6lZum3ksIGGOTYdtFrQSgFDwC0NJpRPHKYcZmDpFAFGnv02mZUiaezhZCKSMUCgX0+33dxhhjY2JZNpSKtA4EkVJ5pJRq6TQURSEsq6DbP8bYGFlWQXurvlKqRVEU7uoUiuOY5wEYmzGmaSOO9c7qjKJwl3Z2PvxUyuEnAtMRACcAxmZJoVDSmgOQEt7OzoefHj4GlK3hXyyYACCto4cYY+NDJCClRBqbw8axbAGHKwGJRFOnwSgKYdvFfHrPGBuJ48xpH9U/iHkTAJJEtdLXCw8njgM4TonfEMzYDLBtB2F4oLUHYDD5TwAQx8+aOg32+30UCiWdIoyxMUnv//VGAIOYJwBoNnfaQNIa/v5BIYoCFAr8OJCxaXKcEvp9HzqxCyStNOaP7QZUipo6DQeBj2KxksNXYIxlleVW/HisH98MtK1TSfo40OGnAYxNCZGAZTlZjurfHvzhheh94421Z0IM/6YgxykjSUL4fle3A4yxEZVKZRiGjSAYPv6UgvfRR9uvDP5+cjtwQ6cDQdDD3Ny8ThHGWE7m5uYRBD3dYo3jf3khAURR3FBKYvhPgjDso1Qqj/hVGGM6SqUywrAPpRKNeJWIorhxvJ4XEsDOzr98MlghNKxerwPH4QTA2CTNzc2j1+tolpKtNMafe+lEoDimhmalSJIIjsPrAhibhMHVX/c9HafF9ilHgrUbOpuDgHQUUC5XtTrDGNNHJDJd/dOYbjdequ/kDw4XBW1rHCwIIEYQdFGpuFqdYozpmZurotfbBxBDL0aT7cHin+NOPRQ0SdSmbseCoIdCoQjT5HeNMDYOlmWjUCgiDPX34JwV06dG687Oh5/GsWpImb4MZNiP5z2F635Ju3OMsYtVKi4876lWTEoJxLFq7Ox8+OlpdZ55uVZKfxQgZYwgOEC5zGsDGMtTpeIiDENIqb3q79xYPjMBpCcFyS29TQYKvt+GbZf41CDGcjIY+vt+G7rxKKXcOuvqD1z4arDepu4TAQDwvC9Qqbi8T4CxEREJuO4i9vY+1y6bxm5v89z6z/vHZnOnTZRsaLcMhU6nDddd0i/KGDsyP38DnvcU6RVdD1GycdrM/3FDXaJrtb/4HRFWdDvgOGVYloV2e0+3KGPXnusuIgz7Wpt9BqREq9n81z++6PeGetWvUmFdSqul2wnf76Bcnke5PI9ud1+3OGPXVrk8jySJ4fu6y31TSkX1YX5vqIf2Ozv/8QkgN7N0pNvdh2navGGIsSGVSmWYpo1Ox8tYg9xMY/ZiWrN0d+/++e+E0L8VANLhTByHPBJg7BylUhm27cDznmQqrxRaOzsfXjj0H9Bdtrem8zbh4wZfyHUXsxRn7MqrVhdGDX4PwJpOGa0EkK4NiOs6ZY7rdvcRhgEnAcZOcN1FCEGZgx8ApIzr5z3zP432wv1Hj/79g3Q+QGcjwvOP7z9PArxOgF13RAKLi19BksTwvC+QNa4AuZnGpp7MEXjnzp/9FxFqWctblo35+SV43meQUv8ZJ2OXnWXZcN1FdDr7ODjIPjcmJZqPHv3bn2Qpm3nrnmEcrEmpd3rQcVEUwvM+h+t+mZcNs2unVCrDdb+M/f29EYNftgzjYC1r+ZHG4LXa3WqSFHaJyM3cAUGoVhcPTxfu8GiAXWlEApXKK7DtMp4+/d8sR3ofkVJ6htFfvmi133lGvgm/e/dPb0mJJpFwR6mnWJxHqVRFp/NU+zVHjF0GjlNCpeIiimJ43mdQSu9Ir+OkVB4RasM+7z9LLrNweSUBw7CwsPAV9Pv+CIsgGJst6YaeJVhWEXt7f8h0oMdxeQU/kFMCAI6SQINIrIxal+PMoVK5gW7X4zcQs0uLSKBUqqBcfgUHB120249HuuoDgJTYJVJreQQ/kGMCAAZzAnYTGD0JEBHm5xdhWQX4fpsTAbtUSqUyKpWFw8d7Tw5f4DmyXaKgtrPzS61n/efJ/UF8mgSsZh5JAEizaJoIigiCDr+GjM0s0ySUywsoFEqQUsLzHmfayXc61TKMqDbKhN9pxrIS5zAJbAOilled6ezpAhynjCgK4PtdnixkU0ckYNtFOE4JpdI8er02er02+v2DPJvZNoywnnfwA2NKAAN37rzxz4Co511vqVSB48zBceYQBF0EQQ/9fj/vZhg7lWkSTNNBoeCgWKwgjqOjieskiXJuTW09evTR93Ou9MjY1+LeufPGe4DYGlf9g2RgWQVIGSOKQoThAaIo5DUFLBeDq/zgbD7bLiIIfIShjyDw877aH6M2Hj366P0xVQ5gAgkAAO7c+eYqgAaQfcHQMCyrANsuolBwjv4chgeI4+ilBRfpYQs8n8DSK3qx+OJJ1oZhwjQt2HYRABAEPqIoOPrvKAt4htAiCus7O7/MZab/PBPbjfPaa6/fKhTMTYDWJtUmkP6PNAwTjjN34ucWv8mIAUiXpfd6L95eJ0mEKAoRRX0oNcmRpNz+/POk/vvf53+/f5qJb8f7+tffeI8IW5Nul7HZJj0pafPjj8c75D9pKvtx09GA3QCynS7E2NUy2av+cVPdkP+1r31z1TTHPzfA2IzajWO58atf/af2Pv68TP1EjldfvVtdWjI2ibAx7b4wNhnSk5K2Hj9OtqZx1T9u6glg4Pbt1286Dm0SUX3afWFsXKTEVhDEW7/9bX7LeUcxMwlg4Pbt12/atrlBJOt8a8CuBrkLUCMI4sasBP7AzCWAgfTWAHVAbAC0POXuMJaB3AWw+fHHzZ9MuydnmdkEcNxXv/qNu0KYG0SqBox25gBj46U8AFtRpLZ/85vxL+QZ1aVIAAOvvnq3euNGUgPMOicDNjvULoBGkiTNX//6v3em3RsdlyoBnPTaa6/fsixRkxIrRFjjhMAmQ7UOT8BqBYFsztp9vY5LnQBOun379ZuWJZcNw1iREsuAWCFSbl5nE7DrRUo00z+pFhG8y3iFv8j/A/owPMpHYJb4AAAAAElFTkSuQmCC");
+}
+#mgs-mobile-ui .mgs-pad::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--mgs-skin-pad) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+#mgs-mobile-ui .mgs-pad button,
+#mgs-mobile-ui .mgs-pad .mgs-pad-center,
+#mgs-mobile-ui .mgs-pad[data-overlap="true"] button,
+#mgs-mobile-ui .mgs-pad[data-overlap="true"] .mgs-pad-center {
+  border-color: transparent;
+  background: transparent;
+  color: transparent;
+}
+#mgs-mobile-ui .mgs-pad button.mgs-held,
+#mgs-mobile-ui .mgs-pad[data-overlap="true"] button.mgs-held {
+  border: 0;
+  border-radius: 0;
+  background: var(--mgs-skin-pad) no-repeat;
+  background-size: 300% 300%;
+  filter: brightness(.72);
+}
+#mgs-mobile-ui .mgs-pad .mgs-up.mgs-held { background-position: 50% 0; }
+#mgs-mobile-ui .mgs-pad .mgs-down.mgs-held { background-position: 50% 100%; }
+#mgs-mobile-ui .mgs-pad .mgs-left.mgs-held { background-position: 0 50%; }
+#mgs-mobile-ui .mgs-pad .mgs-right.mgs-held { background-position: 100% 50%; }
+#mgs-mobile-ui .mgs-actions button.mgs-main,
+#mgs-mobile-ui .mgs-actions[data-overlap="true"] button.mgs-main {
+  border-color: transparent;
+  background: var(--mgs-skin-main) center / 100% 100% no-repeat;
+  color: #f4e9ec;
+}
+#mgs-mobile-ui .mgs-actions button.mgs-sub,
+#mgs-mobile-ui .mgs-actions[data-overlap="true"] button.mgs-sub {
+  border-color: transparent;
+  background: var(--mgs-skin-sub) center / 100% 100% no-repeat;
+  color: #dedee3;
+}
+#mgs-mobile-ui .mgs-actions button:active { filter: brightness(.72); }
+#mgs-mobile-ui .mgs-pad[data-overlap="true"]::before,
+#mgs-mobile-ui .mgs-pad[data-overlap="true"] button.mgs-held,
+#mgs-mobile-ui .mgs-actions[data-overlap="true"] button { opacity: .82; }
+
+/* V16: charcoal outside the game on mobile only. Keep the canvas and startup stage unchanged. */
+html.mgs-mobile-touch-lock,
+html.mgs-mobile-touch-lock body {
+  background-color: #303035 !important;
+}
+html.mgs-mobile-touch-lock #mgs-startup {
+  background-color: #303035;
+}
+
+
+/* V17: improve contrast and clarify the game-screen boundary.
+   - Keep the charcoal body background.
+   - Brighten D-pad arrows and SELECT/START labels.
+   - Add black border emphasis around the game display.
+   - In portrait only, increase the top charcoal band slightly. */
+
+/* Slightly larger top gap in portrait while preserving the overall fit. */
+html.mgs-mobile-portrait {
+  --mgs-portrait-h: max(1px, min(
+    calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) * 0.7647058823529412),
+    calc(var(--mgs-portrait-vh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 206px)
+  ));
+}
+html.mgs-mobile-portrait #gameCanvas,
+html.mgs-mobile-portrait #gameVideo,
+html.mgs-mobile-portrait #mgs-startup .mgs-startup-content {
+  top: calc(env(safe-area-inset-top, 0px) + 18px) !important;
+}
+
+/* Landscape: crisp black frame on all 4 sides. */
+html.mgs-mobile-touch-lock:not(.mgs-mobile-portrait) #gameCanvas,
+html.mgs-mobile-touch-lock:not(.mgs-mobile-portrait) #gameVideo,
+html.mgs-mobile-touch-lock:not(.mgs-mobile-portrait) #mgs-startup .mgs-startup-content {
+  box-shadow: 0 0 0 3px #111113;
+}
+
+/* Portrait: only top and bottom border emphasis so the width stays large. */
+html.mgs-mobile-portrait #gameCanvas,
+html.mgs-mobile-portrait #gameVideo,
+html.mgs-mobile-portrait #mgs-startup .mgs-startup-content {
+  box-shadow: 0 -3px 0 #111113, 0 3px 0 #111113;
+}
+
+/* Higher-contrast directional arrows drawn above the skin image. */
+#mgs-mobile-ui .mgs-pad button {
+  position: relative;
+}
+#mgs-mobile-ui .mgs-pad button::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: bold 20px Arial, sans-serif;
+  color: #d8dbe6;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .45), 0 0 8px rgba(255,255,255,.08);
+  pointer-events: none;
+}
+#mgs-mobile-ui .mgs-pad .mgs-up::after { content: "▲"; }
+#mgs-mobile-ui .mgs-pad .mgs-left::after { content: "◀"; }
+#mgs-mobile-ui .mgs-pad .mgs-right::after { content: "▶"; }
+#mgs-mobile-ui .mgs-pad .mgs-down::after { content: "▼"; }
+
+/* Improve sub-button readability without changing layout or hit areas. */
+#mgs-mobile-ui .mgs-actions button.mgs-sub,
+#mgs-mobile-ui .mgs-actions[data-overlap="true"] button.mgs-sub {
+  color: #f0f2f8;
+  font-weight: 700;
+  letter-spacing: .3px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
+  filter: brightness(1.05) contrast(1.06);
+}
+
+/* Keep the overlap state slightly clearer than V15/V16. */
+#mgs-mobile-ui .mgs-pad[data-overlap="true"]::before,
+#mgs-mobile-ui .mgs-pad[data-overlap="true"] button.mgs-held,
+#mgs-mobile-ui .mgs-actions[data-overlap="true"] button {
+  opacity: .9;
+}
+
+
+/* V18: fix D-pad arrows so all four directions render as the same white triangle style. */
+#mgs-mobile-ui .mgs-pad button::after {
+  content: "" !important;
+  width: 0;
+  height: 0;
+  display: block;
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-shadow: none;
+  color: transparent;
+}
+#mgs-mobile-ui .mgs-pad .mgs-up::after {
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-bottom: 15px solid #eef2fb;
+}
+#mgs-mobile-ui .mgs-pad .mgs-down::after {
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 15px solid #eef2fb;
+}
+#mgs-mobile-ui .mgs-pad .mgs-left::after {
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-right: 15px solid #eef2fb;
+}
+#mgs-mobile-ui .mgs-pad .mgs-right::after {
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 15px solid #eef2fb;
+}
+
+
+/* V19: browser display control. No changes to V18 game-control styles. */
+#mgs-fullscreen-ui[hidden], #mgs-fullscreen-guide[hidden] { display: none !important; }
+#mgs-fullscreen-ui { position: fixed; inset: 0; z-index: 9; pointer-events: none; font-family: Arial, sans-serif; color: #eef2fb; }
+#mgs-fullscreen-ui button { appearance: none; -webkit-appearance: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; pointer-events: auto; }
+#mgs-fullscreen-toggle { position: fixed; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; color: #eef2fb; }
+#mgs-fullscreen-toggle .mgs-fs-skin { box-sizing: border-box; width: 28px; height: 28px; display: grid; place-items: center; background: #222229; border: 2px solid #5a5a64; border-radius: 4px; box-shadow: inset 0 0 0 1px #383840; }
+#mgs-fullscreen-toggle svg { width: 16px; height: 16px; pointer-events: none; display: block; margin: 0; transform: none; }
+#mgs-fullscreen-toggle:active .mgs-fs-skin { filter: brightness(.72); }
+#mgs-fullscreen-guide { position: fixed; z-index: 1; left: 50%; top: 50%; transform: translate(-50%,-50%); box-sizing: border-box; width: min(320px, calc(100% - 32px)); max-height: calc(100% - 20px); overflow: auto; background: #19191e; border: 1px solid #73737e; border-radius: 10px; padding: 14px 16px; color: #eef2fb; box-shadow: 0 4px 20px #0008; pointer-events: auto; font: 13px/1.45 Arial,sans-serif; }
+#mgs-fullscreen-guide h2 { margin: 0 0 8px; font-size: 16px; }
+#mgs-fullscreen-guide p { margin: 6px 0; }
+#mgs-fullscreen-guide .mgs-fs-note, #mgs-fullscreen-guide .mgs-fs-return { color: #bdbdc7; font-size: 11px; }
+#mgs-fullscreen-guide .mgs-fs-address { display: flex; align-items: center; gap: 12px; border: 1px solid #64646e; border-radius: 24px; padding: 3px 10px; background: #303035; }
+#mgs-fullscreen-guide .mgs-fs-page-icon { display: grid; place-items: center; border: 1px solid #eef2fb; border-radius: 50%; width: 29px; height: 29px; }
+#mgs-fullscreen-guide svg { width: 18px; height: 18px; }
+#mgs-fullscreen-guide .mgs-fs-close { display: block; margin: 9px auto 0; color: #eef2fb; background: #393940; border: 1px solid #777781; border-radius: 6px; min-height: 36px; min-width: 90px; font: bold 13px Arial,sans-serif; }
+
+/* V20: browser controls are available before PRESS START, above the boot overlay. */
+html.mgs-boot-active:not(.mgs-boot-error) #mgs-fullscreen-ui { z-index: 10002; }
+
+/* V23: Android portrait fullscreen keeps the normal viewport geometry.
+   Extra viewport height becomes empty space, not a larger/repositioned game.
+   The controller root retains its original size; its input layout is unchanged. */
+html.mgs-mobile-portrait.mgs-android-portrait-fullscreen #gameCanvas,
+html.mgs-mobile-portrait.mgs-android-portrait-fullscreen #gameVideo,
+html.mgs-mobile-portrait.mgs-android-portrait-fullscreen #mgs-startup .mgs-startup-content {
+  left: var(--mgs-fs-game-left) !important;
+  right: auto !important;
+  top: var(--mgs-fs-game-top) !important;
+  bottom: auto !important;
+  width: var(--mgs-fs-game-width) !important;
+  height: var(--mgs-fs-game-height) !important;
+  margin: 0 !important;
+}
+html.mgs-mobile-portrait.mgs-android-portrait-fullscreen #mgs-mobile-ui {
+  left: var(--mgs-fs-safe-left);
+  top: var(--mgs-fs-safe-top);
+  width: var(--mgs-fs-safe-width);
+  height: var(--mgs-fs-safe-height);
+  right: auto;
+  bottom: auto;
+}
+
+/* V24: CheckpointSystem v8.10 retry overlay covers only the mobile game canvas.
+   Keep the controller and fullscreen UI above it, including on narrow screens.
+   Preserve the overlay's own opacity, transition, pointer events and lifetime. */
+html.mgs-mobile-touch-lock #checkpoint-retry-overlay {
+  left: var(--mgs-retry-left, 0px) !important;
+  top: var(--mgs-retry-top, 0px) !important;
+  width: var(--mgs-retry-width, 100vw) !important;
+  height: var(--mgs-retry-height, 100vh) !important;
+  z-index: 7 !important;
+}

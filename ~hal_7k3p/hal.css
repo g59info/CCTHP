@@ -1,0 +1,21 @@
+body{margin:8px;background:#e8f6ff url(img/bg.gif);color:#333333;font-family:"MS PGothic","ＭＳ Ｐゴシック",Osaka,"Hiragino Kaku Gothic ProN",sans-serif;font-size:13px;line-height:1.6}
+a:link{color:#0000ff}a:visited{color:#800080}a:hover{color:#ff0000}
+.frame{background:transparent}
+.side{font-size:12px}.mh{background:#336699;color:#fff;font-weight:bold;text-align:center;font-size:12px}
+.mi{background:#ffffff;font-size:12px}
+.ttl{font-size:16px;color:#003366;border-bottom:2px dotted #6699cc;margin:4px 0 10px}
+.ttl2{font-size:14px;color:#336699;margin:16px 0 6px}
+.s{font-size:11px}.c{text-align:center}
+.cnt{display:inline-block;background:#000;color:#33ff33;font-family:"Courier New",monospace;font-weight:bold;font-size:15px;padding:0 3px;margin:0 1px;border:1px solid #666}
+.mq{color:#cc0066;width:480px}
+.ph{background:#dde8f5;font-weight:bold;white-space:nowrap;font-size:12px}
+.eh{background:#dde8f5;font-weight:bold;font-size:12px}.eb{background:#ffffff}
+.bh{background:#eef4fb}.dl li{margin:4px 0}
+a.dead{color:#999999}
+.fic{font-size:10px;color:#999999;margin-top:24px}
+body.dark{background:#05060a url(img/bg_dark.gif);color:#9aa3ad}
+.dark a:link{color:#6f86a6}.dark a:visited{color:#6c5a7a}
+.dark .ttl{color:#8a95a3;border-bottom-color:#2a3040}.dark .mh{background:#1a2030}.dark .mi{background:#0c0f16}
+.dark .eh{background:#11151e;color:#7c8794}.dark .eb{background:#07090d}
+a.shin{color:#7a0d0d;text-decoration:none}a.shin:hover{color:#ff2020}
+.stranger{color:#b8a07a;font-family:"游明朝","Yu Mincho",serif}
