@@ -40,7 +40,7 @@ textarea{min-height:140px}
 .v{position:relative;padding-top:56.25%;background:#000;overflow:hidden;margin:10px 0 4px}.v iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vt{font-size:13px;color:#777;margin:0 0 14px}
 .big{font-size:20px;font-weight:700;text-align:center;margin:20px 0}
-.sh{display:inline-block;background:#222;color:#fff;text-decoration:none;border-radius:50px;padding:10px 28px;font-weight:700}
+.sh{display:inline-block;background:#000;color:#fff;text-decoration:none;border-radius:50px;padding:14px 36px;font-weight:700;font-size:1.1em}
 footer{background:#fff;text-align:center;padding:30px 20px;font-size:13px;color:#555}footer p{margin:2px 0}
 .ft{text-align:center;font-size:11px;color:#888;margin:0 0 6px}
 @media(max-width:760px){.nav{padding:8px 14px;flex-wrap:wrap}.nav ul{gap:14px;flex-wrap:wrap}.nav ul a{font-size:12px}.sns{display:none}.card{padding:26px 18px}.ptitle{font-size:20px}.fl-body{flex-direction:column;align-items:center}.fl-h{font-size:24px}}
@@ -53,7 +53,7 @@ footer{background:#fff;text-align:center;padding:30px 20px;font-size:13px;color:
 (function(){var k=null;try{k=sessionStorage.getItem('g59_clear')}catch(e){}if(!k)return;
 G59L.open(k,'g59-key',D.c).then(function(c){if(!c)return c;return c}).then(function(c){
 var v=c.videos.map(function(x,i){return '<div class="v"><iframe src="https://www.youtube.com/embed/'+encodeURIComponent(x[1])+'" title="'+x[0]+'" allowfullscreen loading="lazy"></iframe></div><p class="vt">'+(i+1)+'. '+x[0]+'</p>'}).join('');
-var share='https://twitter.com/intent/tweet?text='+encodeURIComponent(c.share);
+var share='https://twitter.com/intent/tweet?text='+encodeURIComponent(c.share)+'&url='+encodeURIComponent('https://tokyokasou.jp/ryugu/');
 document.getElementById('w').innerHTML='<p class="pdate">2026.12.18 (Fri)</p><h1 class="ptitle">【ご報告】甘噛こんこんについて</h1><p>'+c.msg+'</p>'+v+'<p class="big">'+c.next+'</p>'+(c.book?'<p style="text-align:center"><a href="'+c.book+'">原作ブックはこちら</a></p>':'')+'<p style="text-align:center"><a class="sh" href="'+share+'" target="_blank" rel="noopener">Xでシェアする</a></p><p class="fnote">※当ニュースは全てフィクションとなります。実際の人物、事件、団体とは一切関係はございません。</p>';
 }).catch(function(){});})();
 </script></body></html>
