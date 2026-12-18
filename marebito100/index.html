@@ -670,5 +670,9 @@ footer{background:#04070e;border-top-color:var(--gline)}
 .steps .where{margin:-4px 0 6px;font-weight:700;font-size:14px;color:var(--ink)}
 @media(max-width:600px){#ticket .buy .btn{min-width:0;width:100%}}
 #about .facts dd.venue{font-size:clamp(17px,4.2vw,26px);white-space:normal;letter-spacing:0}
+/* 立ち絵の身長をそろえる：4人とも同じ高さで表示（カードの幅に合わせて縮む） */
+.mem figure{container-type:inline-size;height:auto;padding-top:20px}
+.mem figure img{height:min(360px,120cqw);max-height:none;width:auto;max-width:none}
+@media(max-width:480px){.mem figure{height:auto}.mem figure img{max-height:none}}
 </style>
 </body></html>
