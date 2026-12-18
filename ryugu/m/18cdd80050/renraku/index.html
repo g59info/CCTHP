@@ -322,7 +322,7 @@ render(); tick(); setInterval(tick, 500);
 <div id="ytm"><div class="box"><button class="x" type="button" aria-label="閉じる">×</button><div id="ytf"></div></div></div>
 <script>
 document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-yt]");var m=document.getElementById("ytm");
-if(t){document.getElementById("ytf").innerHTML='<iframe src="https://www.youtube.com/embed/'+YT+'?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';m.classList.add("on");}
+if(t){document.getElementById("ytf").innerHTML='<iframe src="https://www.youtube.com/embed/dZtNEJSGhAc?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';m.classList.add("on");}
 else if(ev.target===m||(ev.target.classList&&ev.target.classList.contains("x"))){m.classList.remove("on");document.getElementById("ytf").innerHTML="";}});
 </script>
 </body>
