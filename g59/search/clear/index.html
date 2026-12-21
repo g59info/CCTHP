@@ -1,4 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>【ご報告】甘噛こんこんについて｜GΔ59</title><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="https://www.g59.tokyo.jp/favicon.png"><link rel="apple-touch-icon" href="https://www.g59.tokyo.jp/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Noto+Sans+JP:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>*{box-sizing:border-box}body{margin:0;background:#f7f7f7;color:#333;font-family:"Noto Sans JP",sans-serif;line-height:1.9}
@@ -40,6 +41,7 @@ textarea{min-height:140px}
 .v{position:relative;padding-top:56.25%;background:#000;overflow:hidden;margin:10px 0 4px}.v iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vt{font-size:13px;color:#777;margin:0 0 14px}
 .big{font-size:20px;font-weight:700;text-align:center;margin:20px 0}
+.pv{margin:0 0 30px;padding:14px 14px 4px;background:#fbf1e8;border-left:4px solid #e3802d}.pv .v{margin-top:0}.pv .vt{margin-bottom:8px;color:#555}.pv a{font-weight:700}
 .sh{display:inline-block;background:#000;color:#fff;text-decoration:none;border-radius:50px;padding:14px 36px;font-weight:700;font-size:1.1em}
 footer{background:#fff;text-align:center;padding:30px 20px;font-size:13px;color:#555}footer p{margin:2px 0}
 .ft{text-align:center;font-size:11px;color:#888;margin:0 0 6px}
@@ -53,7 +55,8 @@ footer{background:#fff;text-align:center;padding:30px 20px;font-size:13px;color:
 (function(){var k=null;try{k=sessionStorage.getItem('g59_clear')}catch(e){}if(!k)return;
 G59L.open(k,'g59-key',D.c).then(function(c){if(!c)return c;return c}).then(function(c){
 var v=c.videos.map(function(x,i){return '<div class="v"><iframe src="https://www.youtube.com/embed/'+encodeURIComponent(x[1])+'" title="'+x[0]+'" allowfullscreen loading="lazy"></iframe></div><p class="vt">'+(i+1)+'. '+x[0]+'</p>'}).join('');
-var share='https://twitter.com/intent/tweet?text='+encodeURIComponent(c.share)+'&url='+encodeURIComponent('https://tokyokasou.jp/ryugu/');
-document.getElementById('w').innerHTML='<p class="pdate">2026.12.18 (Fri)</p><h1 class="ptitle">【ご報告】甘噛こんこんについて</h1><p>'+c.msg+'</p>'+v+'<p class="big">'+c.next+'</p>'+(c.book?'<p style="text-align:center"><a href="'+c.book+'">原作ブックはこちら</a></p>':'')+'<p style="text-align:center"><a class="sh" href="'+share+'" target="_blank" rel="noopener">Xでシェアする</a></p><p class="fnote">※当ニュースは全てフィクションとなります。実際の人物、事件、団体とは一切関係はございません。</p>';
+var pv='<div class="pv"><div class="v"><iframe src="https://www.youtube.com/embed/jLveNkSz_Wk" title="魔が差す ―真実\'―" allowfullscreen loading="lazy"></iframe></div><p class="vt">YouTubeプレミア公開　12月21日（月）21:00〜　<a href="https://www.youtube.com/watch?v=jLveNkSz_Wk" target="_blank" rel="noopener">YouTubeで開く（リマインダー設定）</a></p></div>';
+var share='https://twitter.com/intent/tweet?text='+encodeURIComponent(c.share)+'&url='+encodeURIComponent('https://tokyokasou.jp/g59/search/');
+document.getElementById('w').innerHTML='<p class="pdate">2026.12.21 (Mon)</p><h1 class="ptitle">【ご報告】甘噛こんこんについて</h1><p>'+c.msg+'</p>'+v+'<p class="big">'+c.next+'</p>'+pv+(c.book?'<p style="text-align:center"><a href="'+c.book+'">原作ブックはこちら</a></p>':'')+'<p style="text-align:center"><a class="sh" href="'+share+'" target="_blank" rel="noopener">Xでシェアする</a></p><p class="fnote">※当ニュースは全てフィクションとなります。実際の人物、事件、団体とは一切関係はございません。</p>';
 }).catch(function(){});})();
 </script></body></html>
