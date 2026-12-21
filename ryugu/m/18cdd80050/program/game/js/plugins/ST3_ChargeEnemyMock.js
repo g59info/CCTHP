@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v7.42 身代わりのお守り 発動通知時間・位置調整（v7.41ベース）
+ * @plugindesc v7.44 闘技場追跡中メニュー・セーブ禁止／旧セーブ救済・お守り復元（v7.42継承）
  * @author OpenAI
  *
  * @param MapId
@@ -952,6 +952,13 @@
   const PLAYER_STUN_FRAMES = Math.max(0, Math.round(Math.max(0, Number(p.PlayerStunSeconds || 1.5)) * 60));
   const APE_LAND_STUN_FRAMES = Math.max(0, Math.round(Math.max(0, Number(p.ApeLandingStunSeconds || 0.5)) * 60));
   const JUMP_HUNT_SPEED_PER_FRAME = Math.max(0.001, Number(p.JumpHuntSpeed || 1.875) / 60);
+  // Exact tested profiles; mode 3 retains the current plugin parameters.
+  const APE_PROFILES = Object.freeze({
+    1: Object.freeze({ST1_CHASE_TIME1_FRAMES: 300, ST1_CHASE_TIME2_FRAMES: 240, ST1_CHASE_TIME3_FRAMES: 180, ST1_CHASE_RATIO1_MIN: 0.5, ST1_CHASE_RATIO1_MAX: 0.58, ST1_CHASE_RATIO2_MIN: 0.6, ST1_CHASE_RATIO2_MAX: 0.68, ST1_CHASE_RATIO3_MIN: 0.7, ST1_CHASE_RATIO3_MAX: 0.8, DASH_SPEED: 0.15, PINBALL_SPEED: 0.12, PINBALL_SPEED_GAIN_PER_WALL: 0.003, JUMP_HUNT_SPEED_PER_FRAME: 0.025}),
+    2: Object.freeze({ST1_CHASE_TIME1_FRAMES: 270, ST1_CHASE_TIME2_FRAMES: 210, ST1_CHASE_TIME3_FRAMES: 150, ST1_CHASE_RATIO1_MIN: 0.55, ST1_CHASE_RATIO1_MAX: 0.63, ST1_CHASE_RATIO2_MIN: 0.66, ST1_CHASE_RATIO2_MAX: 0.74, ST1_CHASE_RATIO3_MIN: 0.77, ST1_CHASE_RATIO3_MAX: 0.87, DASH_SPEED: 0.165, PINBALL_SPEED: 0.135, PINBALL_SPEED_GAIN_PER_WALL: 0.005, JUMP_HUNT_SPEED_PER_FRAME: 0.028333333333333332}),
+    3: Object.freeze({ST1_CHASE_TIME1_FRAMES, ST1_CHASE_TIME2_FRAMES, ST1_CHASE_TIME3_FRAMES, ST1_CHASE_RATIO1_MIN, ST1_CHASE_RATIO1_MAX, ST1_CHASE_RATIO2_MIN, ST1_CHASE_RATIO2_MAX, ST1_CHASE_RATIO3_MIN, ST1_CHASE_RATIO3_MAX, DASH_SPEED, PINBALL_SPEED, PINBALL_SPEED_GAIN_PER_WALL, JUMP_HUNT_SPEED_PER_FRAME})
+  });
+  const apeProfile = () => APE_PROFILES[window.MGS_Difficulty?.get?.()] || APE_PROFILES[3];
   const CRUSH_RADIUS = Math.max(0.1, Number(p.CrushRadius || 0.65));
   const CAPTURE_DISTANCE = Math.max(0.1, Number(p.CaptureDistance || 0.75));
   const CHARM_ITEM_ID = Number(p.ProtectiveCharmItemId || 61);
@@ -1616,9 +1623,9 @@
 
   function stage1ChaseRatioRange() {
     const phase = stage1Phase();
-    if (phase === 11) return { min: ST1_CHASE_RATIO1_MIN, max: ST1_CHASE_RATIO1_MAX, key: 11 };
-    if (phase === 12) return { min: ST1_CHASE_RATIO2_MIN, max: ST1_CHASE_RATIO2_MAX, key: 12 };
-    return { min: ST1_CHASE_RATIO3_MIN, max: ST1_CHASE_RATIO3_MAX, key: 20 };
+    if (phase === 11) return { min: apeProfile().ST1_CHASE_RATIO1_MIN, max: apeProfile().ST1_CHASE_RATIO1_MAX, key: 11 };
+    if (phase === 12) return { min: apeProfile().ST1_CHASE_RATIO2_MIN, max: apeProfile().ST1_CHASE_RATIO2_MAX, key: 12 };
+    return { min: apeProfile().ST1_CHASE_RATIO3_MIN, max: apeProfile().ST1_CHASE_RATIO3_MAX, key: 20 };
   }
 
   function stage1PlayerBaseSpeedPerFrame() {
@@ -1659,9 +1666,9 @@
 
   function stage1ChaseTimeFrames() {
     const phase = stage1Phase();
-    if (phase === 11) return ST1_CHASE_TIME1_FRAMES;
-    if (phase === 12) return ST1_CHASE_TIME2_FRAMES;
-    return ST1_CHASE_TIME3_FRAMES;
+    if (phase === 11) return apeProfile().ST1_CHASE_TIME1_FRAMES;
+    if (phase === 12) return apeProfile().ST1_CHASE_TIME2_FRAMES;
+    return apeProfile().ST1_CHASE_TIME3_FRAMES;
   }
 
   function stage1ChaseElapsedSeconds(ev) {
@@ -2060,7 +2067,7 @@
 
   function currentPinballSpeed(ev) {
     const hits = Math.max(0, Number(ev._apePinballBounce || 0));
-    return PINBALL_SPEED + PINBALL_SPEED_GAIN_PER_WALL * hits;
+    return apeProfile().PINBALL_SPEED + apeProfile().PINBALL_SPEED_GAIN_PER_WALL * hits;
   }
 
   function pinballSafeWeavePoint(cx, cy, perpX, perpY, desiredLateral) {
@@ -2809,7 +2816,7 @@
       return;
     }
 
-    if (remain <= DASH_SPEED) {
+    if (remain <= apeProfile().DASH_SPEED) {
       // 最終1ステップでも柱判定を先に行う。
       // 柱が壁際にある場合、ここを飛ばすと「見た目では当たっているのにカウントされない」状態になる。
       if (checkStage1PillarHit(ev, tx, ty)) return;
@@ -2841,14 +2848,14 @@
       }
       return;
     }
-    const nextX = ev._realX + ev._apeDashVX * DASH_SPEED;
-    const nextY = ev._realY + ev._apeDashVY * DASH_SPEED;
+    const nextX = ev._realX + ev._apeDashVX * apeProfile().DASH_SPEED;
+    const nextY = ev._realY + ev._apeDashVY * apeProfile().DASH_SPEED;
     if (checkStage1PillarHit(ev, nextX, nextY)) return;
     ev._realX = nextX;
     ev._realY = nextY;
     ev._x = ev._realX;
     ev._y = ev._realY;
-    ev._apeDashTravel += DASH_SPEED;
+    ev._apeDashTravel += apeProfile().DASH_SPEED;
 
     if (dashHitsPlayer(ev)) {
       killPlayer(ev, ev._apeDashStage === 2 ? 'DASH2_HIT' : 'DASH1_HIT');
@@ -3174,7 +3181,7 @@
     }
     if (d <= 0.001) return;
 
-    const step = Math.min(JUMP_HUNT_SPEED_PER_FRAME, d);
+    const step = Math.min(apeProfile().JUMP_HUNT_SPEED_PER_FRAME, d);
     const nx = ev._realX + dx / d * step;
     const ny = ev._realY + dy / d * step;
 
@@ -3310,7 +3317,7 @@
     let ty = null;
     let vx = 0;
     let vy = 0;
-    let speed = DASH_SPEED;
+    let speed = apeProfile().DASH_SPEED;
 
     if (ev && ev._apeState === S.pinballDash) {
       tx = Number(ev._apePinballTargetX);
@@ -3323,7 +3330,7 @@
       ty = Number(ev._apeDashTargetY);
       vx = Number(ev._apeDashVX || 0);
       vy = Number(ev._apeDashVY || 0);
-      speed = DASH_SPEED;
+      speed = apeProfile().DASH_SPEED;
     }
 
     if (!Number.isFinite(tx) || !Number.isFinite(ty)) {
@@ -3353,7 +3360,7 @@
     D.deathRunTargetY = ty;
     D.deathRunVX = vx;
     D.deathRunVY = vy;
-    D.deathRunSpeed = Math.max(0.01, Number(speed || DASH_SPEED));
+    D.deathRunSpeed = Math.max(0.01, Number(speed || apeProfile().DASH_SPEED));
   }
 
   function stage1DeathImpactFlash(alpha = 200, duration = 8) {
@@ -3472,7 +3479,7 @@
       const dx = tx - ev._realX;
       const dy = ty - ev._realY;
       const remain = Math.hypot(dx, dy);
-      let speed = Math.max(0.01, Number(D.deathRunSpeed || DASH_SPEED));
+      let speed = Math.max(0.01, Number(D.deathRunSpeed || apeProfile().DASH_SPEED));
 
       // ヒットストップ直後だけ少し加速して「止まった」のではなく
       // 「身体を轢いて勢いのまま抜けた」感へ戻す。
@@ -4146,8 +4153,8 @@
       `DIST   ${ev ? fmt(playerDistance(ev)) : '-'}`,
       `JUMP   APP ${JUMP_APPROACH_FRAMES}F / TRACK ${JUMP_TRACK_FRAMES}F / EVADE ${JUMP_EVADE_FRAMES}F`,
       `LAND   P-STUN ${PLAYER_STUN_FRAMES}F / A-STUN ${APE_LAND_STUN_FRAMES}F`,
-      `HUNT   ${fmt(JUMP_HUNT_SPEED_PER_FRAME * 60)} tile/s / CAP ${fmt(CAPTURE_DISTANCE)}`,
-      `PINBALL SPD ${fmt(ev ? currentPinballSpeed(ev) : PINBALL_SPEED)}  BASE ${fmt(PINBALL_SPEED)} +${fmt(PINBALL_SPEED_GAIN_PER_WALL)}/WALL  WALL ${ev ? (ev._apePinballBounce || 0) : 0}/${PINBALL_BOUNCE_COUNT}  PAUSE ${ev ? currentPinballWallPauseFrames(ev) : PINBALL_WALL_PAUSE_START_FRAMES}F  WEAVE ±${fmt(PINBALL_WEAVE_AMPLITUDE)} x${PINBALL_WEAVE_CYCLES}`,
+      `HUNT   ${fmt(apeProfile().JUMP_HUNT_SPEED_PER_FRAME * 60)} tile/s / CAP ${fmt(CAPTURE_DISTANCE)}`,
+      `PINBALL SPD ${fmt(ev ? currentPinballSpeed(ev) : apeProfile().PINBALL_SPEED)}  BASE ${fmt(apeProfile().PINBALL_SPEED)} +${fmt(apeProfile().PINBALL_SPEED_GAIN_PER_WALL)}/WALL  WALL ${ev ? (ev._apePinballBounce || 0) : 0}/${PINBALL_BOUNCE_COUNT}  PAUSE ${ev ? currentPinballWallPauseFrames(ev) : PINBALL_WALL_PAUSE_START_FRAMES}F  WEAVE ±${fmt(PINBALL_WEAVE_AMPLITUDE)} x${PINBALL_WEAVE_CYCLES}`,
       `ST1 PHASE ${stage1Phase()}  PILLAR ${$gameVariables ? $gameVariables.value(ST1_PILLAR_HIT_VAR_ID) : 0}/3  ARMOR DROP ${$gameSwitches && $gameSwitches.value(ST1_ARMOR_DROP_SWITCH_ID) ? 'ON' : 'OFF'}  HIT-EVENTS ${ST1_PILLAR_EVENT_IDS.join(',')}`,
       `2DASH CLEAR ${$gameVariables ? $gameVariables.value(ST1_COMBO_SUCCESS_VAR_ID) : 0}/3  VAR #${String(ST1_COMBO_SUCCESS_VAR_ID).padStart(4, '0')}`,
       `SWORD WINDOW ${enemy() && enemy()._apeState === S.pinballDown ? Math.max(0, Number(enemy()._apeTimer || 0) / 60).toFixed(2) + 's' : ST1_SWORD_WINDOW_SECONDS.toFixed(2) + 's'}  ACTIVE=${enemy() && enemy()._apeSwordWindowActive ? 'ON' : 'OFF'}`,
@@ -4275,7 +4282,7 @@
     return lines.join('\n');
   }
 
-  function resetStage1TransientRuntimeAfterRetry() {
+  function resetStage1TransientRuntimeAfterRetry(touchGame = true) {
     clearCharm();
     D.lastDeath = '-';
     D.deathReport = null;
@@ -4305,20 +4312,158 @@
     D.retryDiagFrames = 0;
     D.retryDiagHistory = [];
     D.retryDiagLastSignature = '';
-    if ($gamePlayer) $gamePlayer._apeStunFrames = 0;
+    if (!touchGame) {
+      D.lastAttack = '-';
+      D.shieldThrowActive = false;
+      D.shieldThrowStatus = 'READY';
+    }
+    if (touchGame && $gamePlayer) $gamePlayer._apeStunFrames = 0;
 
     // リトライ復帰では、死亡前のAI所有フラグを必ず破棄する。
     // #0039がONなら次のGame_Event.updateでresetState()から再開、
     // OFFならEvent009の入場演出を邪魔せず待機する。
-    if ($gameMap && $gameMap.mapId() === ST1_MAP_ID) {
+    if (touchGame && $gameMap && $gameMap.mapId() === ST1_MAP_ID) {
       const ape = $gameMap.event(EVENT_ID);
       if (ape) ape._apeStage1AiActive = false;
     }
   }
 
+  // === MGS PUBLIC HOTFIX V09 / 7.44: arena-only menu/save lock + legacy save rescue ===
+  // The current production Map119 starts Event009 at (9,24) from Map120.
+  // Use the chase switch instead of changing the persistent menu/save permission.
+  // The checkpoint system remains untouched: normal retry uses its in-memory snapshot.
+  let legacyArenaRecoveryPending = false;
+  function isProductionArenaChasing() {
+    return !!($gameMap && $gameSwitches &&
+      ST1_MAP_ID === 119 && $gameMap.mapId() === ST1_MAP_ID &&
+      $gameSwitches.value(ST1_CHASE_SWITCH_ID) && !$gameSwitches.value(40));
+  }
+
+  const _Game_System_isMenuEnabled_ArenaV09 = Game_System.prototype.isMenuEnabled;
+  Game_System.prototype.isMenuEnabled = function() {
+    return _Game_System_isMenuEnabled_ArenaV09.apply(this, arguments) &&
+      !(this === $gameSystem && isProductionArenaChasing());
+  };
+
+  const _Game_System_isSaveEnabled_ArenaV09 = Game_System.prototype.isSaveEnabled;
+  Game_System.prototype.isSaveEnabled = function() {
+    return _Game_System_isSaveEnabled_ArenaV09.apply(this, arguments) &&
+      !(this === $gameSystem && isProductionArenaChasing());
+  };
+
+  // Only the four known Map119 rewards can be undone. The acquisition self-switch
+  // is set at the end of each reward event, before manual saving is available.
+  // Include equipment worn from the menu, not only the inventory count.
+  function recoverLegacyArenaSave() {
+    if (!isProductionArenaChasing()) return false;
+    const rewards = [
+      [11, $dataWeapons[1]], // sword
+      [12, $dataArmors[7]],  // armor
+      [13, $dataArmors[1]],  // shield
+      [14, $dataArmors[4]]   // helmet
+    ];
+    // Map181 Event046 sets switch 224 only after awarding item 61.
+    const charm = $dataItems[61];
+    // Validate expected production data before changing any loaded state.
+    if (!$gamePlayer || !$gameParty || !$gameSelfSwitches || !$gameVariables ||
+        !$gameScreen || !$gameMap._interpreter || !charm || CHARM_ITEM_ID !== 61 ||
+        rewards.some(([eventId, item]) => !item || !$gameMap.event(eventId)) ||
+        !$gameMap.event(9) || $gamePlayer.isInVehicle()) {
+      console.warn("[ST3_ChargeEnemyMock] Arena save rescue skipped: unexpected production save layout.");
+      return false;
+    }
+
+    for (const [eventId, item] of rewards) {
+      if ($gameSelfSwitches.value([119, eventId, "A"]) &&
+          $gameParty.hasItem(item, true)) {
+        // A collected item can be in the bag or equipped. Remove exactly one.
+        // No other acquired items, gold, XP or story flags are reset.
+        $gameParty.loseItem(item, 1, true);
+      }
+    }
+
+    // A spent arena charm is restored only for players who actually received one.
+    // Never award an unearned charm or add another to an existing inventory.
+    if ($gameSwitches.value(224) && $gameParty.numItems(charm) === 0) {
+      $gameParty.gainItem(charm, 1, false);
+    }
+
+    // Re-arm the original opening event, not a fabricated battle/chase state.
+    // #0037 and every unrelated story flag remain as saved.
+    $gameSwitches.setValue(36, true);
+    for (const id of [38, ST1_CHASE_SWITCH_ID, ST1_GEAR_COMPLETE_SWITCH_ID,
+      ST1_ARMOR_DROP_SWITCH_ID, ST1_SWORD_AVAILABLE_SWITCH_ID, ST1_RETRY_SWITCH_ID]) {
+      $gameSwitches.setValue(id, false);
+    }
+    for (const id of [ST1_PHASE_VAR_ID, 8, ST1_PILLAR_HIT_VAR_ID, ST1_COMBO_SUCCESS_VAR_ID]) {
+      $gameVariables.setValue(id, 0);
+    }
+    for (const id of [9, 11, 12, 13, 14, 15]) {
+      $gameSelfSwitches.setValue([119, id, "A"], false);
+    }
+    $gameMap._interpreter.clear();
+    resetStage1TransientRuntimeAfterRetry();
+    const player = $gamePlayer;
+    player.setThrough(false);
+    player.setTransparent(false);
+    player.setDirectionFix(false);
+    if (player.isMoveRouteForcing()) {
+      player._moveRouteForcing = false;
+      player.restoreMoveRoute();
+    }
+    player._jumpCount = 0;
+    player._jumpPeak = 0;
+    $gameScreen.clearFade();
+    $gameScreen.clearFlash();
+    $gameScreen.clearShake();
+    // Clear saved transient map geometry by forcing genuine Map119 setup.
+    // Event009 will then reproduce its original intro and ST1_ARENA checkpoint.
+    player.reserveTransfer(119, 9, 24, 8, 0);
+    player.requestMapReload();
+    legacyArenaRecoveryPending = true;
+    console.info("[ST3_ChargeEnemyMock] Loaded an interrupted arena chase; restarting the arena.");
+    return true;
+  }
+
+  // Normal title Load only. Run after MZ's version-change transfer decision so
+  // it cannot overwrite the recovery destination. CheckpointSystem's in-memory
+  // snapshot is replaced by the original Event009 when it runs.
+  // Actual Load/New Game only. Checkpoint retries continue to use the existing
+  // death-return reset path, including its AI ownership recovery.
+  const oldLoadApe = DataManager.loadGame;
+  DataManager.loadGame = function() {
+    return oldLoadApe.apply(this, arguments).then(result => {
+      if (result !== false) resetStage1TransientRuntimeAfterRetry(false);
+      return result;
+    });
+  };
+  const oldNewGameApe = DataManager.setupNewGame;
+  DataManager.setupNewGame = function() {
+    const result = oldNewGameApe.apply(this, arguments);
+    resetStage1TransientRuntimeAfterRetry(false);
+    return result;
+  };
+
+  const _Scene_Load_reloadMapIfUpdated_ArenaV09 = Scene_Load.prototype.reloadMapIfUpdated;
+  Scene_Load.prototype.reloadMapIfUpdated = function() {
+    _Scene_Load_reloadMapIfUpdated_ArenaV09.apply(this, arguments);
+    legacyArenaRecoveryPending = false;
+    recoverLegacyArenaSave();
+  };
+
+  // Do not overwrite even the autosave slot just because recovery moved the player.
+  const _Scene_Map_shouldAutosave_ArenaV09 = Scene_Map.prototype.shouldAutosave;
+  Scene_Map.prototype.shouldAutosave = function() {
+    if (legacyArenaRecoveryPending && $gameMap && $gameMap.mapId() === 119) return false;
+    return _Scene_Map_shouldAutosave_ArenaV09.apply(this, arguments);
+  };
+  // === END MGS PUBLIC HOTFIX V09 ===
+
   const _Scene_Map_start_ApeRetry = Scene_Map.prototype.start;
   Scene_Map.prototype.start = function() {
     _Scene_Map_start_ApeRetry.call(this);
+    // The recovery transfer has finished; future normal autosaves keep their existing behavior.
+    legacyArenaRecoveryPending = false;
 
     // タイトル経由のリトライでは、Checkpoint側の#0175が復元タイミング次第で
     // Scene_Map.start時にまだONでない場合がある。

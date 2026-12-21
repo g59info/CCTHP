@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc ST3 Map152 リトライ初期化＋クリア後再挑戦ポータル＋SE v2.2
+ * @plugindesc ST3 Map152 リトライ初期化＋クリア後再挑戦ポータル＋SE v2.3
  * @author OpenAI
  *
  * @param PortalWarpVolume
@@ -12,6 +12,8 @@
  * @desc Map151/152共通。0で無音。
  *
  * @help
+ * v2.3: 通常の1Fへの退出では1回作動の落とし穴とミスリルプレートの取得状態を保持。
+ *       既取得の装備が手元にある旧セーブでは宝箱の取得フラグも復元する。
  * v2.0: 再挑戦開始時にセーブ制限、ゴール側帰還時に解除。
  * v2.2: ゴール側ポータルからスタート側へ戻った直後はセーブ可能。再加速で禁止。
  * v2.1: 死亡リトライ完了後にMap152専用セーブ制限を解除。再加速で再禁止（ChaseCore v4.1と併用）。
@@ -40,7 +42,7 @@
  * - #0128 兵士2撃破クリア済みは恒久フラグのためリセット対象外
  * - Event004/005 のクリア後再挑戦ポータルを自動制御
  * - 右下→左上の「新規再挑戦」開始時だけ、note「1回作動」の通常落とし穴を全閉鎖
- * - Map152→Map150退出時はMap152を完全初期化。#0128のみ保持し、クリア済みなら#0129もONへ再構築
+ * - Map152→Map150退出時は一時状態のみ初期化。1回作動の落とし穴、宝箱取得、#0128/#0130を保持し、クリア済みなら#0129もONへ再構築
  * - 追跡・巨大岩を除くイベントの位置/向き/透明/すり抜け等
  *
  * 対象外:
@@ -75,6 +77,8 @@
     const RETRY_Y = 3;
     const RESET_EXIT_MAP_ID = 150;
     const OLD_CHARM_ITEM_ID = 101;
+    const PLATE_CHEST_EVENT_ID = 44;
+    const PLATE_ARMOR_ID = 8;
 
     // クリア後再挑戦ポータル（Map152）
     const CLEAR_SWITCH = 128;
@@ -94,7 +98,8 @@
     const RESET_SWITCHES = [115, 116, 117, 118, 120, 125, 126, 127, 129];
 
     // Map150へ戻る時に初期化する、Map152専用の一時Switch。
-    // #0128（クリア済み）は恒久フラグなので含めない。#0129はクリア状態に応じて最後に再設定する。
+    // #0128（クリア済み）・#0130（ミスリルダガー取得済み）は恒久フラグなので含めない。
+    // #0129はクリア状態に応じて最後に再設定する。
     const MAP150_EXIT_RESET_SWITCHES = [
         110, // 兵士1追跡開始
         115, 116, 117, 118, // 一時落とし穴
@@ -313,15 +318,35 @@
     }
 
     // ---------------------------------------------------------------------
-    // Map150退出時の完全初期化
+    // Map150退出時の一時状態の初期化
     // ---------------------------------------------------------------------
 
-    function resetAllMap152SelfSwitches() {
+    function isOneShotPit(dataEvent) {
+        return !!dataEvent &&
+            String(dataEvent.name || "").startsWith("ST3_2-1_落とし穴_") &&
+            String(dataEvent.note || "").includes("1回作動");
+    }
+
+    // 旧版で宝箱のAが消えても、実物の所持・装備が確認できる場合だけ取得済みに戻す。
+    // アイテムの増減や、履歴が不明な落とし穴の推測復元は行わない。
+    function repairObtainedPlateFlag() {
+        const key = selfKey(PLATE_CHEST_EVENT_ID, "A");
+        if ($gameSelfSwitches.value(key)) return;
+        const armor = $dataArmors && $dataArmors[PLATE_ARMOR_ID];
+        if (armor && $gameParty && $gameParty.hasItem(armor, true)) {
+            $gameSelfSwitches.setValue(key, true);
+        }
+    }
+
+    function resetTemporaryMap152SelfSwitches() {
         if (!isTargetMap() || !$dataMap || !$dataMap.events) return;
 
         for (const dataEvent of $dataMap.events) {
             if (!dataEvent) continue;
             for (const letter of ["A", "B", "C", "D"]) {
+                // Aは開いた穴と宝箱の取得履歴。通常のフロア移動では保持。
+                if (letter === "A" &&
+                    (dataEvent.id === PLATE_CHEST_EVENT_ID || isOneShotPit(dataEvent))) continue;
                 $gameSelfSwitches.setValue(selfKey(dataEvent.id, letter), false);
             }
         }
@@ -330,7 +355,7 @@
     function resetMap152ForExitToMap150() {
         if (!isTargetMap()) return;
 
-        // #0128だけは恒久クリア判定として保持する。
+        // #0128は恒久クリア判定として保持する。#0130の装備取得判定も変更しない。
         const cleared = $gameSwitches.value(CLEAR_SWITCH);
 
         // Map152専用の一時Switchをすべて初期状態（OFF）へ。
@@ -338,9 +363,8 @@
             $gameSwitches.setValue(id, false);
         }
 
-        // 1回作動の落とし穴、兵士捕獲、一時ギミックを含め、
-        // Map152内イベントのSelf Switchを完全初期化する。
-        resetAllMap152SelfSwitches();
+        // 兵士捕獲・一時ギミックだけ初期化し、穴・宝箱のAは保持する。
+        resetTemporaryMap152SelfSwitches();
 
         // クリア判定は保持。クリア済みならラスト落とし穴もOPENへ戻し、逆走を防ぐ。
         $gameSwitches.setValue(CLEAR_SWITCH, cleared);
@@ -365,9 +389,7 @@
         if (!isTargetMap() || !$dataMap || !$dataMap.events) return;
 
         for (const dataEvent of $dataMap.events) {
-            if (!dataEvent) continue;
-            if (!String(dataEvent.name || "").startsWith("ST3_2-1_落とし穴_")) continue;
-            if (!String(dataEvent.note || "").includes("1回作動")) continue;
+            if (!isOneShotPit(dataEvent)) continue;
 
             $gameSelfSwitches.setValue(selfKey(dataEvent.id, "A"), false);
         }
@@ -488,6 +510,7 @@
             portalArrivalLock = null;
             // プレイヤー転送完了後に新しい入場時状態を取得する。
         }
+        if (mapId === MAP_ID) repairObtainedPlateFlag();
         _Game_Map_setup.call(this, mapId);
     };
 
@@ -511,9 +534,9 @@
             retryArmed = true;
         }
 
-        // Map152→Map150へ戻る時だけ、Map152の攻略途中状態を完全初期化する。
-        // 未クリア：完全な初回状態。
-        // クリア済み：完全な初回状態＋#0128保持＋#0129 ON（逆走防止）。
+        // Map152→Map150へ戻る時だけ、Map152の一時状態を初期化する。
+        // 通常落とし穴・宝箱取得・ダガー取得は未クリア／クリア後とも保持する。
+        // クリア済み：#0128保持＋#0129 ON（逆走防止）。
         if (
             wasTransferring &&
             beforeMapId === MAP_ID &&
@@ -545,6 +568,7 @@
     const _DataManager_extractSaveContents = DataManager.extractSaveContents;
     DataManager.extractSaveContents = function(contents) {
         _DataManager_extractSaveContents.call(this, contents);
+        if (isTargetMap()) repairObtainedPlateFlag();
         retryArmed = false;
         portalArrivalLock = null;
     };

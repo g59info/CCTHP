@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc ST3_2-1/2-2 兵士追跡基盤 v4.1 / V41 Map152リトライ後セーブ解禁
+ * @plugindesc ST3_2-1/2-2 兵士追跡基盤 v4.3 / Map152 難易度連動
  * @author OpenAI
  *
  * @param SoldierSpeed
@@ -167,7 +167,8 @@
  *
  * @help
  * ============================================================
- * ST3_2_1_ChaseCore v4.1
+ * ST3_2_1_ChaseCore v4.3 (difficulty)
+ * 1=優しい・2=普通は実機検証済みのV42、3=地獄は既存V41設定と同期なし。
  * ============================================================
  *
  * Map ID 152
@@ -335,8 +336,14 @@
         33: [8, 2, 8, 2]  // 上 → 下 → 上 → 下
     };
     const THINK_STEP_FRAMES = 30;
-    const THINK_TOTAL_FRAMES = 120;
-    const THINK_REGION33_FRAMES = 90;
+    // V42: 兵士1の迷い時間。岩を起動するまでは通常速度・捕獲判定を維持。
+
+    const ROCK_ACTIVE_SWITCH = 119;
+    const ROCK_PUSH_SWITCH = 123;
+    const ROCK_CRUSHED_SWITCH = 122;
+    // 現行 RollingRock のX28到達を約200Fとして同期。
+    const ROCK_TARGET_FRAME = 200;
+    const ROCK_TARGET_STEPS = 9; // Region33 (27,3) → (30,7) → (28,7)
 
     const NORMAL_ALLOWED = new Set([20, 21, 24, 26, 27, 31, 32, 33, 100, 101]);
     const NORMAL_BLOCKED = new Set([22, 28, 29, 30]);
@@ -361,6 +368,13 @@
     const SOLDIER2_SPEED_3_17 = Number(p.Soldier2Speed0317 ?? 5.0);
     const SOLDIER2_SPEED_12_19 = Number(p.Soldier2Speed1219 ?? 5.0);
     const SOLDIER2_SPEED_REGION51 = Number(p.Soldier2SpeedRegion51 ?? p.Soldier2TestSpeed ?? 6.0);
+
+    const SOLDIER_PROFILES = Object.freeze({
+        1: Object.freeze({relaxed:true, think:Object.freeze({31:150,32:170,33:415}), rockLimit:1200, PLAYER_REGION51_SPEED:5.5, SOLDIER2_SPEED_START:4, SOLDIER2_SPEED_11_14:3.4, SOLDIER2_SPEED_3_17:4.2, SOLDIER2_SPEED_12_19:4.4, SOLDIER2_SPEED_REGION51:5.5}),
+        2: Object.freeze({relaxed:true, think:Object.freeze({31:135,32:150,33:240}), rockLimit:990, PLAYER_REGION51_SPEED:5.6, SOLDIER2_SPEED_START:4.3, SOLDIER2_SPEED_11_14:3.6, SOLDIER2_SPEED_3_17:4.5, SOLDIER2_SPEED_12_19:4.7, SOLDIER2_SPEED_REGION51:5.75}),
+        3: Object.freeze({relaxed:false, think:Object.freeze({31:120,32:120,33:90}), rockLimit:0, PLAYER_REGION51_SPEED, SOLDIER2_SPEED_START, SOLDIER2_SPEED_11_14, SOLDIER2_SPEED_3_17, SOLDIER2_SPEED_12_19, SOLDIER2_SPEED_REGION51})
+    });
+    const soldierProfile = () => SOLDIER_PROFILES[window.MGS_Difficulty?.get?.()] || SOLDIER_PROFILES[3];
 
     const SEARCH_LIMIT = 12000;
 
@@ -822,6 +836,9 @@
             event._st3State.thinkRegion = 0;
             event._st3State.thinkStartFrame = 0;
             event._st3State.thinkLastStep = -1;
+            event._st3State.chaseStartFrame = null;
+            event._st3State.rockStartFrame = null;
+            event._st3State.rockSyncSpeed = null;
         }
     }
 
@@ -955,23 +972,23 @@
 
         // V32：兵士2の速度は到達済みの5段階フェーズから直接決める。
         // ①開始 → ②(11,14) → ③(3,17) → ④(12,19) → ⑤Region51。
-        let speed = SOLDIER2_SPEED_START;
+        let speed = soldierProfile().SOLDIER2_SPEED_START;
         switch (this._st3S2State.speedPhase) {
             case "point2":
-                speed = SOLDIER2_SPEED_11_14;
+                speed = soldierProfile().SOLDIER2_SPEED_11_14;
                 break;
             case "point3":
-                speed = SOLDIER2_SPEED_3_17;
+                speed = soldierProfile().SOLDIER2_SPEED_3_17;
                 break;
             case "point4":
-                speed = SOLDIER2_SPEED_12_19;
+                speed = soldierProfile().SOLDIER2_SPEED_12_19;
                 break;
             case "region51":
-                speed = SOLDIER2_SPEED_REGION51;
+                speed = soldierProfile().SOLDIER2_SPEED_REGION51;
                 break;
             case "start":
             default:
-                speed = SOLDIER2_SPEED_START;
+                speed = soldierProfile().SOLDIER2_SPEED_START;
                 break;
         }
         speed = clampMoveSpeed(speed);
@@ -1068,7 +1085,7 @@
 
         if (regionAt($gamePlayer.x, $gamePlayer.y) === S2_R51) {
             // V16：Region51以降はサヤカ速度5.75の絶対値で固定する。
-            $gamePlayer.setMoveSpeed(clampMoveSpeed(PLAYER_REGION51_SPEED));
+            $gamePlayer.setMoveSpeed(clampMoveSpeed(soldierProfile().PLAYER_REGION51_SPEED));
             playerFast = true;
         }
     }
@@ -1105,7 +1122,25 @@
         }
 
         const elapsed = Graphics.frameCount - this._st3State.thinkStartFrame;
-        const thinkTotalFrames = this._st3State.thinkRegion === 33 ? THINK_REGION33_FRAMES : THINK_TOTAL_FRAMES;
+        let thinkTotalFrames = soldierProfile().think[this._st3State.thinkRegion];
+        const st = this._st3State;
+        if (soldierProfile().relaxed && st.thinkRegion === 33 && st.rockStartFrame != null &&
+            st.chaseStartFrame != null &&
+            st.rockStartFrame - st.chaseStartFrame <= soldierProfile().rockLimit) {
+            const rockElapsed = Graphics.frameCount - st.rockStartFrame;
+            const baseSpeed = speedFromLevel(NORMAL_SPEED_LEVEL);
+            const baseFrames = Math.ceil(256 / Math.pow(2, baseSpeed));
+            const departAt = ROCK_TARGET_FRAME - ROCK_TARGET_STEPS * baseFrames;
+            if (rockElapsed < departAt) {
+                thinkTotalFrames = elapsed + departAt - rockElapsed;
+            } else {
+                thinkTotalFrames = elapsed;
+                // 最速で起動するとRegion33到着が遅れるため、岩起動後だけ補正する。
+                const perTile = Math.max(8, Math.min(baseFrames,
+                    Math.round((ROCK_TARGET_FRAME - rockElapsed) / ROCK_TARGET_STEPS)));
+                st.rockSyncSpeed = Math.max(baseSpeed, Math.min(5, Math.log2(256 / perTile) + 0.000001));
+            }
+        }
         if (elapsed >= thinkTotalFrames) {
             this._st3State.thinking = false;
             this._st3State.thinkRegion = 0;
@@ -1215,7 +1250,9 @@
     // ---------------------------------------------------------------------
 
     Game_Event.prototype.st3ApplySpeed = function(level) {
-        const speed = speedFromLevel(level);
+        const syncSpeed = this._st3State?.rockSyncSpeed;
+        const speed = soldierProfile().relaxed && level === NORMAL_SPEED_LEVEL && syncSpeed != null &&
+            $gameSwitches.value(ROCK_ACTIVE_SWITCH) ? syncSpeed : speedFromLevel(level);
 
         if (this.moveSpeed() !== speed) {
             this.setMoveSpeed(speed);
@@ -1381,6 +1418,9 @@
 
     Game_Event.prototype.st3StartNormal = function() {
         this.st3SetMode("normal");
+        this._st3State.chaseStartFrame = Graphics.frameCount;
+        this._st3State.rockStartFrame = null;
+        this._st3State.rockSyncSpeed = null;
         this.st3ApplySpeed(NORMAL_SPEED_LEVEL);
         this.resetStopCount();
     };
@@ -1445,7 +1485,13 @@
             return;
         }
 
-        const d = this.st3FindNormalDirection();
+        const approachingRockSwitch = soldierProfile().relaxed && this._st3State?.thinkUsed[32] &&
+            !$gameSwitches.value(ROCK_ACTIVE_SWITCH) &&
+            $gamePlayer.y === 7 && $gamePlayer.x >= 5 && $gamePlayer.x <= 6 &&
+            this.y < 7;
+        const d = approachingRockSwitch
+            ? this.st3FindDirectionByBfs((x, y) => x === 30 && y === 7, null)
+            : this.st3FindNormalDirection();
 
         if (d > 0) {
             // 向き固定はプラグインから操作しない。
@@ -1779,7 +1825,9 @@
         if ($gameSwitches.value(PIT_FALLING_SWITCH)) return;
 
         const soldier1 = $gameMap.event(SOLDIER1_ID);
-        if ($gameSwitches.value(CHASE_SWITCH)) {
+        if ($gameSwitches.value(CHASE_SWITCH) &&
+            (!soldierProfile().relaxed || (!$gameSwitches.value(ROCK_PUSH_SWITCH) &&
+            !$gameSwitches.value(ROCK_CRUSHED_SWITCH)))) {
             tryStartAdjacentCapture(soldier1, SOLDIER1_ID);
         }
 
@@ -2083,6 +2131,18 @@
 
         if (isTargetMap()) {
             updateStartTrigger();
+            const st = $gameMap.event(SOLDIER1_ID)?._st3State;
+            if (soldierProfile().relaxed && st && $gameSwitches.value(CHASE_SWITCH) &&
+                $gameSwitches.value(ROCK_ACTIVE_SWITCH) && st.rockStartFrame == null) {
+                st.rockStartFrame = Graphics.frameCount;
+                // 猶予の超過後に岩が起動した場合は同期させない。
+                // 既に追いつきかけている兵士が岩に先に助けられる逆転を防ぐため、
+                // 起動後だけ追跡速度に小さな補正を掛ける。捕獲は既存接触判定のみ。
+                if (st.chaseStartFrame != null &&
+                    st.rockStartFrame - st.chaseStartFrame > soldierProfile().rockLimit) {
+                    st.rockSyncSpeed = Math.min(6, speedFromLevel(NORMAL_SPEED_LEVEL) + 0.25);
+                }
+            }
             updateSoldier2Lifecycle();
             updatePlayerStageSpeedTransitions();
             updatePlayerRegion51();
@@ -2216,6 +2276,19 @@
             previousSoldier1Crushed = false;
             previousSoldier2Start = false;
             resetSoldier2FinaleState();
+            s2FrozenMeasure = null;
+            resetS2Measure();
+        } else if (isTargetMap() && $gameSwitches.value(SOLDIER2_CLEAR_SWITCH) &&
+            $gameSwitches.value(FINAL_PIT_OPEN_SWITCH)) {
+            // A completed-stage save may be loaded without Map.setup. Never
+            // treat its already-set chase switches as a fresh transition.
+            previousSoldier1Crushed = $gameSwitches.value(SOLDIER1_CRUSHED_SWITCH);
+            previousSoldier2Start = $gameSwitches.value(SOLDIER2_START_SWITCH);
+            playerStartSpeedApplied = true;
+            playerFast = true;
+            playerGoalSpeedApplied = true;
+            resetSoldier2FinaleState();
+            soldier2Finale.phase = "done";
             s2FrozenMeasure = null;
             resetS2Measure();
         }

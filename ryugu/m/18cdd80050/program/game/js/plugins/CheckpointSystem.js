@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v8.12 Session checkpoint / staged gameover presentation + checkpoint BGM/BGS
+ * @plugindesc v8.13 Session checkpoint / staged gameover presentation + checkpoint BGM/BGS
  * @author OpenAI
  *
  * @help
@@ -357,6 +357,22 @@
         createRetryOverlay();
 
         const contents = cloneContents(retrySnapshot);
+        // V8.13: only the matching battle retry can carry the per-save rescue
+        // progression forward. Ordinary load/title/new game keep their own data.
+        const rescueTroop = {
+            ST1_ARENA_BATTLE:17, ST2_TORTURE_BATTLE:18,
+            ST2_CEMETERY_BATTLE:19, ST2_DOCK_BATTLE:20,
+            ST2_DOCK_KANONPAPA_BATTLE:21, ST3_MANSION_BOSS_BATTLE:22
+        }[retryCheckpointId];
+        const rescue = rescueTroop && $gameSystem?._mgsRescueV1?.[rescueTroop];
+        if (contents.system && rescue && Number.isSafeInteger(rescue.losses) && rescue.losses > 0) {
+            const saved = contents.system._mgsRescueV1;
+            if (!saved || typeof saved !== "object" || Array.isArray(saved)) contents.system._mgsRescueV1 = {};
+            contents.system._mgsRescueV1[rescueTroop] = {
+                losses: Math.min(999, rescue.losses),
+                reflected: rescueTroop === 22 && rescue.reflected === true
+            };
+        }
         DataManager.extractSaveContents(contents);
 
         // Title-retry is intentionally different from an ordinary retry:

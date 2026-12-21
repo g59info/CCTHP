@@ -112,6 +112,7 @@
 
     const DEBUG_DISPLAY = String(params.DebugDisplay || 'true') === 'true';
     const IDLE_SECONDS = Number(params.IdleTime || 60);
+    const idleSeconds = () => ({1:20,2:40}[window.MGS_Difficulty?.get?.()] ?? IDLE_SECONDS);
 
     const TARGET_MAP_IDS = new Set([156, 157, 158, 159, 160, 161, 162, 163, 165]);
 
@@ -134,7 +135,7 @@
     const RETRY_WAIT_FRAMES = 60;     // 1秒待って再探索
 
     const FPS = 60;
-    const IDLE_LIMIT_FRAMES = Math.max(1, Math.round(IDLE_SECONDS * FPS));
+    const idleLimitFrames = () => Math.max(1, Math.round(idleSeconds() * FPS));
 
     const state = {
         idleFrames: 0,
@@ -527,8 +528,8 @@
         }
 
         state.idleFrames++;
-        if (state.idleFrames >= IDLE_LIMIT_FRAMES) {
-            state.idleFrames = IDLE_LIMIT_FRAMES;
+        if (state.idleFrames >= idleLimitFrames()) {
+            state.idleFrames = idleLimitFrames();
             startAutoExit();
         }
     }
@@ -576,13 +577,13 @@
         const bitmap = sprite.bitmap;
         bitmap.clear();
 
-        const current = Math.min(IDLE_SECONDS, state.idleFrames / FPS);
+        const current = Math.min(idleSeconds(), state.idleFrames / FPS);
         let status = state.debugStatus;
         if (!status) {
             status = isFreeControlTime() ? 'COUNTING' : 'PAUSED';
         }
 
-        bitmap.drawText(`Idle: ${current.toFixed(1)} / ${IDLE_SECONDS} sec`, 0, 0, bitmap.width - 8, 30, 'right');
+        bitmap.drawText(`Idle: ${current.toFixed(1)} / ${idleSeconds()} sec`, 0, 0, bitmap.width - 8, 30, 'right');
         bitmap.drawText(`Map:${$gameMap.mapId()}  ${status}`, 0, 30, bitmap.width - 8, 30, 'right');
     }
 
@@ -593,6 +594,32 @@
     }
 
     const _Scene_Map_update = Scene_Map.prototype.update;
+    // Same-map reloads do not call onMapChanged; clear only transient state.
+    function resetForestSession() {
+        resetRuntimeState({restoreSpeed:false, closePath:false});
+        state.savedMoveSpeed = null;
+        state.lastMapId = 0;
+        state.debugSprite = null;
+    }
+    const oldExtractForest = DataManager.extractSaveContents;
+    DataManager.extractSaveContents = function() {
+        const result = oldExtractForest.apply(this, arguments);
+        resetForestSession();
+        return result;
+    };
+    const oldNewGameForest = DataManager.setupNewGame;
+    DataManager.setupNewGame = function() {
+        const result = oldNewGameForest.apply(this, arguments);
+        resetForestSession();
+        return result;
+    };
+    // Do not allow a new save/difficulty transaction during automatic escape.
+    const oldForestMenu = Scene_Map.prototype.isMenuEnabled;
+    Scene_Map.prototype.isMenuEnabled = function() {
+        if (state.autoMoving && isTargetMap()) return false;
+        return oldForestMenu.apply(this, arguments);
+    };
+
     Scene_Map.prototype.update = function() {
         _Scene_Map_update.call(this);
 

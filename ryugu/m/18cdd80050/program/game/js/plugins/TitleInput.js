@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v1.4 タイトル画面の入力拡張
+ * @plugindesc v1.5 タイトル画面の入力拡張
  * @author G59
  *
  * @param mapId
@@ -110,13 +110,22 @@
     };
 
     const _newGame = Scene_Title.prototype.commandNewGame;
+    // Only the ordinary path enters difficulty selection. Never interpose a
+    // new scene before the existing hidden-input authentication.
+    const startOrdinaryGame = scene => {
+        if (typeof scene.commandMgsNormalNewGame === "function") {
+            return scene.commandMgsNormalNewGame();
+        }
+        return _newGame.call(scene);
+    };
     Scene_Title.prototype.commandNewGame = function() {
         const candidate = buf.length === capacity && titleOkScene === this &&
             ConfigManager.mgsGalleryUnlocked === true ? buf.slice() : null;
         buf = [];
-        if (!candidate || busy) return _newGame.apply(this, arguments);
+        if (busy) return;
+        if (!candidate) return startOrdinaryGame(this);
 
-        if (!MAP_ID || SALT.length < 8 || !/^[0-9a-f]{64}$/.test(CHECK)) return _newGame.apply(this, arguments);
+        if (!MAP_ID || SALT.length < 8 || !/^[0-9a-f]{64}$/.test(CHECK)) return startOrdinaryGame(this);
         const seq = candidate.map(k => k === "ok" ? "a" : k === "cancel" ? "b" : k).join(",");
         const scene = this;
         busy = true;
@@ -124,7 +133,7 @@
         const normalStart = () => {
             if (!stillHere()) return;
             Input.clear();
-            _newGame.call(scene);
+            startOrdinaryGame(scene);
         };
         loadLib().then(lib => lib.argon2id({ ...AP, password: seq, salt: SALT, outputType: "binary" }))
             .then(async out => {

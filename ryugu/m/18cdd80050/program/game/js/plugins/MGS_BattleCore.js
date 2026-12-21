@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc V48 装飾品のターン終了時HP回復・カノンパパ変化SE
+ * @plugindesc V53 難易度別バトル補正・敗北時救済魔法（V52継承）
  * @author OpenAI
  * @orderAfter BattleDefeatSequence
  * @orderAfter PANDA_BattleEndEffect
@@ -1343,6 +1343,40 @@ const MGSRecoveryItems = (()=>{
     }
 })();
 
+// V49: Damage adjustments for the six story battles only. Modes: 1 easy, 2 normal, 3 hell.
+// Rates are applied once after the original attack/defence modifiers, before HP caps and cover splits.
+// Fixed HP costs, recovery, status damage and friendly fire never pass through these functions.
+const MGSRescueBridge = Object.create(null);
+const MGSBattleDifficulty = (() => {
+    const rates = Object.freeze({
+        17: {1:[140,50], 2:[110,85], 3:[100,100]},
+        18: {1:[125,58], 2:[110,85], 3:[100,100]},
+        19: {1:[120,70], 2:[110,85], 3:[100,100]},
+        20: {1:[125,60], 2:[110,85], 3:[100,100]},
+        21: {1:[140,50], 2:[115,75], 3:[100,100]},
+        22: {1:[125,60], 2:[110,85], 3:[100,100]}
+    });
+    const mode = () => {
+        const id = window.MGS_Difficulty?.get?.();
+        return id === 1 || id === 2 ? id : 3;
+    };
+    function scale(n, percent) {
+        if (percent === 100 || n <= 0) return n;
+        // Match the battle core's nearest-even rounding. Preserve an existing positive hit.
+        const x = n * percent / 100, f = Math.floor(x);
+        return Math.max(1, x-f === .5 ? f+(f%2) : Math.round(x));
+    }
+    return Object.freeze({
+        outgoing(troop, n) { return scale(n, rates[troop][mode()][0]); },
+        incoming(troop, n, temporaryRage = false) {
+            const id = mode();
+            return scale(n, troop === 21 && temporaryRage
+                ? (id === 1 ? 40 : id === 2 ? 45 : 100)
+                : rates[troop][id][1]);
+        }
+    });
+})();
+
 (() => {
     'use strict';
     const ID = Object.freeze({troop:17, enemy:14, actor:1, job:10,
@@ -1483,7 +1517,7 @@ const MGSRecoveryItems = (()=>{
         const r=target.result();r.used=true;r.success=true;r.physical=this.isPhysical();
         if(managedEnemy(a)){
             if(s.skip){r.used=false;return;}
-            hp(target,-enemyDamage(s,a.atk,target.def,Math.random()));
+            hp(target,-MGSBattleDifficulty.incoming(17,enemyDamage(s,a.atk,target.def,Math.random())));
             // combo has identical per-hit power; opening is set after the enemy action (endAction).
         }else if(DataManager.isItem(item)){
             const v=MGSRecoveryItems.spec(id);if(v?.hp)hp(target,v.hp);else if(v?.mp)mp(target,v.mp);
@@ -1494,7 +1528,7 @@ const MGSRecoveryItems = (()=>{
             hp(target,35+7*a.level);
         }else{
             const power=id===ID.double?MGSBattleSkillGrowth.value(a,11,skillValue(a,0,[.68,.79,.90])):id===ID.foot?MGSBattleSkillGrowth.value(a,12,skillValue(a,4,[.52,.60,.68])):1;
-            hp(target,-actorDamage(s,a.atk,target.def,power,Math.random()));
+            hp(target,-MGSBattleDifficulty.outgoing(17,actorDamage(s,a.atk,target.def,power,Math.random())));
             if(id===ID.foot){
                 footResult.set(this,foot(s)?'大猿は体勢を崩した':'大猿の体勢は崩れなかった');
             }
@@ -1618,18 +1652,21 @@ const label=k=>P.includes(k)?unit(k).name():names[k];
 const lose=(k,n)=>{const b=unit(k),v=Math.min(b.hp,Math.max(0,even(n)));if(v)b.gainHp(-v);return v;};
 const heal=(k,n)=>{const b=unit(k);if(b.isAlive())b.gainHp(Math.min(n,b.mhp-b.hp));};
 function dmg(a,d,p=1,ignore=0){const s=on(),ta=tags(a),td=tags(d);let df=unit(d).def+(d==='C'&&td.break>0?0:(td.dfplus||0));df*=1-(td.break>0?(td.breakRate||.25):0);return Math.max(1,even(Math.max(1,2*(unit(a).atk+(ta.atkplus||0))-df*(1-ignore))*p*(.95+.10*Math.random())));}
-function hite(a,d,p=1,ignore=0){if(!unit(d)?.isAlive())return 0;const n=lose(d,dmg(a,d,p,ignore));on().damage[d]=(on().damage[d]||0)+n;return n;}
+function hite(a,d,p=1,ignore=0){if(!unit(d)?.isAlive())return 0;const n=lose(d,MGSBattleDifficulty.outgoing(18,dmg(a,d,p,ignore)));on().damage[d]=(on().damage[d]||0)+n;return n;}
 // V19: Sweep presentation only; damage/cover/counter calculations stay in hitp.
 let sweepHits=null;
 function collectSweepHit(k,n){if(sweepHits&&n>0)sweepHits.set(k,(sweepHits.get(k)||0)+n);}
-function hitp(a,d){const s=on();if(!unit(d)?.isAlive())return;let n=even(dmg(a,d,a==='A'?.24:.5)*(s.guard[d]??1));const c=s.counter[d];if(c)n=even(n*.62);let q=0;if(s.cover===d&&d!=='M'&&unit('M').isAlive()){const part=even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45));q=lose('M',part);n-=part;if(q){tags('M').bleed=3;text(`${label('M')}が${q}ダメージを肩代わりした！`,`${label('M')}がダメージを肩代わりした`);if(sweepHits)collectSweepHit('M',q);else MGSVisualHp.secondary(unit('M'),q);}}
+function hitp(a,d){const s=on();if(!unit(d)?.isAlive())return;let n=even(dmg(a,d,a==='A'?.24:.5)*(s.guard[d]??1));const c=s.counter[d];if(c)n=even(n*.62);n=MGSBattleDifficulty.incoming(18,n);let q=0;if(s.cover===d&&d!=='M'&&unit('M').isAlive()){const part=even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45));q=lose('M',part);n-=part;if(q){tags('M').bleed=3;text(`${label('M')}が${q}ダメージを肩代わりした！`,`${label('M')}がダメージを肩代わりした`);if(sweepHits)collectSweepHit('M',q);else MGSVisualHp.secondary(unit('M'),q);}}
 const v=lose(d,n);if(sweepHits)collectSweepHit(d,v);if(v)tags(d).bleed=3;const cut=a==='A'?even((v+q)*.5):0;s.blade+=cut;s.blood+=v+q-cut;
 if(c&&unit(d).isAlive()&&unit(a).isAlive()){if(!sweepHits)MGSVisualHp.primary(unit(a),unit(d));const r=hite(d,a,c);text(`${label(d)}の反撃！ ${label(a)}に${r}ダメージ！`,`${label(d)}の反撃`);MGSVisualHp.animation(unit(d),[unit(a)],-1);MGSVisualHp.secondary(unit(a),r);}}
 function begin(){const s=on();s.turn++;s.ended=false;s.guard={};s.counter={};s.cover=null;s.skip={};s.damage={};s.plan={};s.commands=null;s.regenEvent=null;s.feedEvent=null;const ps=alive(P);if(!ps.length)return;E.forEach((k,i)=>{const t=tags(k);delete t.interruptible;if(!unit(k).isAlive())return;let m;if(k==='A')m=s.turn%3===2?'cut':s.turn%3===0&&s.blade>0?'lick':'windup';else{const c=(s.turn+(k==='B'?0:1))%3;m=c===1?'cut':c===0&&ps.some(p=>tags(p).bleed>0)?'suck':s.blood>0?'floor':'cut';}const plan={mode:m};if(m==='floor'||m==='lick')t.interruptible=true;if(m==='suck')plan.target=ps.filter(p=>tags(p).bleed>0).sort((a,b)=>unit(b).hp/unit(b).mhp-unit(a).hp/unit(a).mhp)[0];if(m==='cut'){if(k==='A')plan.targets=ps.slice();else plan.target=ps[(s.turn-1+i)%ps.length];}s.plan[k]=plan;});}
 function feed(k,m,d){const s=on(),t=tags(k),interrupted=(s.damage[k]||0)>0;if(m==='lick'){const n=even(Math.min(s.blade,90)*(interrupted?.05:1));s.blade-=n;const gain=Math.floor(n*.85);s.regenBase+=gain;s.feedEvent={intake:n,interrupted,gain,base:s.regenBase};MGSTortureEffects.feed(unit(k),m,null,n,gain,'regen');text(`${label(k)}は鎌の血をなめた。`,n===0?`${label(k)}は血を吸えなかった`:null);if(gain>0)text(`${label(k)}の再生力が増した！`);return;}let n=0,full=false;if(m==='suck'){if(unit(d)?.isAlive()&&tags(d).bleed>0)n=lose(d,35+20*Math.min(1,t.feeds||0));full=n>0;}else{n=even(Math.min(s.blood,90)*(interrupted?.05:1));s.blood-=n;full=n>0&&!interrupted;}const stat=k==='B'?'atkplus':'dfplus',f=t.feeds||0,g=Math.floor(n*(k==='B'?.5+1.8*f:.8+1*f));t[stat]=(t[stat]||0)+g;if(full)t.feeds=f+1;MGSTortureEffects.feed(unit(k),m,m==='suck'?unit(d):null,n,g,k==='B'?'atk':'def');text(n?`${label(k)}は血を吸い、${k==='B'?'力':'身体の硬さ'}を増した！`:`${label(k)}は血を吸えなかった。`,g>0?(k==='B'?`${label(k)}の力が増した`:`${label(k)}の身体が硬化した`):n===0?`${label(k)}は血を吸えなかった`:null);}
 // Independent per-battle PRNG: no regeneration draw consumes the damage RNG.
 function regenDraw(s){let x=s.regenRng>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;s.regenRng=x>>>0;return s.regenRng/4294967296;}
-function finish(){const s=on();if(!s||!s.turn||s.ended)return;s.ended=true;for(const k of alive(P)){const t=tags(k);if(t.bleed>0){const n=lose(k,Math.max(3,even(unit(k).mhp*.045)));t.bleed--;s.blood+=n;text(`${label(k)}は出血で${n}ダメージ。`,null);MGSVisualHp.secondary(unit(k),n);}if(t.brace>0&&!--t.brace)delete t.dfplus;}for(const k of alive(E))if(tags(k).break>0)tags(k).break--;if(unit('A').isAlive()&&alive(P).length&&s.regenBase>0){const rolled=Math.max(1,even(s.regenBase*(.96+.08*regenDraw(s))));const b=unit('A'),before=b.hp;heal('A',rolled);const actual=b.hp-before;s.regenEvent={base:s.regenBase,rolled,actual,hp_before:before,hp_after:b.hp};if(actual>0){MGSTortureEffects.regen(b);MGSRecoveryVisual.queue(b,actual);text(`${label('A')}は再生によりHPが${actual}回復した！`,`${label('A')}の傷が再生した`);}}queueStatus();flushResults();}
+function finish(){const s=on();if(!s||!s.turn||s.ended)return;s.ended=true;
+// V52: decisive victory is not a new turn-end tick. Never apply post-victory bleeding.
+if(!alive(E).length){flushResults();return;}
+for(const k of alive(P)){const t=tags(k);if(t.bleed>0){const n=lose(k,Math.max(3,even(unit(k).mhp*.045)));t.bleed--;s.blood+=n;text(`${label(k)}は出血で${n}ダメージ。`,null);MGSVisualHp.secondary(unit(k),n);}if(t.brace>0&&!--t.brace)delete t.dfplus;}for(const k of alive(E))if(tags(k).break>0)tags(k).break--;if(unit('A').isAlive()&&alive(P).length&&s.regenBase>0){const rolled=Math.max(1,even(s.regenBase*(.96+.08*regenDraw(s))));const b=unit('A'),before=b.hp;heal('A',rolled);const actual=b.hp-before;s.regenEvent={base:s.regenBase,rolled,actual,hp_before:before,hp_after:b.hp};if(actual>0){MGSTortureEffects.regen(b);MGSRecoveryVisual.queue(b,actual);text(`${label('A')}は再生によりHPが${actual}回復した！`,`${label('A')}の傷が再生した`);}}queueStatus();flushResults();}
 const init=BattleManager.initMembers;BattleManager.initMembers=function(){init.apply(this,arguments);this._mgsTorture=null;};
 const setup=BattleManager.setup;BattleManager.setup=function(id){setup.apply(this,arguments);if(id!==18||(!lab()&&!main()))return;const a=$gameParty.battleMembers().map(key);const e=$gameTroop.members().map(x=>x.enemyId());if(a.length!==3||!P.every(k=>a.includes(k))||e.join()!=='15,16,16')return;this._mgsTorture={...(main()?{main:true}:{}),turn:0,ended:true,tags:Object.fromEntries([...P,...E].map(k=>[k,{}])),plan:{},blood:0,blade:0,regenBase:0,regenRng:(Math.floor(Math.random()*4294967296)>>>0)||0x6d2b79f5,regenEvent:null,feedEvent:null,guard:{},counter:{},skip:{},damage:{},cover:null,rewarded:false};for(const k of P){unit(k).changeLevel(2,false);unit(k).recoverAll();shownBleed.delete(unit(k));}for(const k of E)unit(k).recoverAll();this._preemptive=false;this._surprise=false;};
 // V09: 検証室は従来の固定値。本編の味方は実際の職業・装備、敵はV11の個体別能力値。
@@ -1680,7 +1717,7 @@ const actionEnd=BattleManager.endAction;BattleManager.endAction=function(){const
 const end=BattleManager.endTurn;BattleManager.endTurn=function(){if(on())finish();return end.apply(this,arguments);};
 const check=BattleManager.checkBattleEnd;BattleManager.checkBattleEnd=function(){if(on()&&this._phase&&($gameParty.isAllDead()||$gameTroop.isAllDead()))finish();return check.apply(this,arguments);};
 const regen=Game_Battler.prototype.regenerateAll;Game_Battler.prototype.regenerateAll=function(){if(!on())return regen.apply(this,arguments);};
-const reward=BattleManager.gainRewards;BattleManager.gainRewards=function(){if(!on())return reward.apply(this,arguments);const s=on();if(!s.rewarded){s.rewarded=true;for(const k of P){unit(k).changeLevel(3,false);unit(k).recoverAll();}}};
+const reward=BattleManager.gainRewards;BattleManager.gainRewards=function(){if(!on())return reward.apply(this,arguments);const s=on();if(!s.rewarded){s.rewarded=true;for(const k of P){s.tags[k]={};shownBleed.delete(unit(k));unit(k).changeLevel(3,false);unit(k).recoverAll();}}};
 const create=Scene_Battle.prototype.createAllWindows;Scene_Battle.prototype.createAllWindows=function(){create.apply(this,arguments);if(on()){const w=new Window_Base(new Rectangle(0,0,Graphics.boxWidth,this.calcWindowHeight(on().main?2:4,false)));w.hide();this.addWindow(w);this._mgsTorturePreview=w;}};
 const vis=Scene_Battle.prototype.updateVisibility;Scene_Battle.prototype.updateVisibility=function(){vis.apply(this,arguments);const w=this._mgsTorturePreview,s=on();if(!w)return;if(!s||!BattleManager.isInputting()||$gameMessage.isBusy()){w.hide();return;}if(MGSBattlePreviewCovered(this)){w.hide();return;}w.y=0;if(s.main){
  if(BattleManager._logWindow?.isBusy()){w.hide();return;}
@@ -1694,7 +1731,7 @@ const vis=Scene_Battle.prototype.updateVisibility;Scene_Battle.prototype.updateV
 // V13: Use the existing lower battle-status portrait icon slot (IconSet index 12).
 // Bleed remains a presentation-only tag; no state/trait changes.
 const bleedIconIndex=12;
-const showBleedIcon=b=>!!(on()?.main&&b?.isActor()&&P.includes(key(b))&&shownBleed.get(b)&&MGSVisualHp.value(b)>0);
+const showBleedIcon=b=>!!(on()?.main&&!on().rewarded&&b?.isActor()&&P.includes(key(b))&&shownBleed.get(b)&&MGSVisualHp.value(b)>0);
 const allIcons=Game_BattlerBase.prototype.allIcons;
 Game_BattlerBase.prototype.allIcons=function(){const icons=allIcons.apply(this,arguments);return showBleedIcon(this)&&!icons.includes(bleedIconIndex)?icons.concat(bleedIconIndex):icons;};
 if(typeof Sprite_StateIcon!=='undefined'){
@@ -1773,8 +1810,8 @@ const healTarget=()=>es().filter(k=>unit(k).hp<unit(k).mhp).sort((a,b)=>rate(a)-
 const preSkill=k=>{const t=on().pt;if(k==='status')return 70;if(t===1){if(k.startsWith('atk'))return 65;if(k.startsWith('def'))return 66;if(k==='hp')return 67;if(k==='regen')return 68;if(k==='extra')return 69;}if(k==='regen'&&t===3)return 68;return 61;};
 function fusionStats(keys){return [700+65*keys.length+130*Number(keys.includes('hp')),0,38+6*keys.filter(k=>k.startsWith('atk')).length,24+7*keys.filter(k=>k.startsWith('def')).length,15];}
 function dmg(a,d,p=1,ignore=0){const t=tags(d);const df=(unit(d).def+(t.dfplus||0))*(1-(t.break>0?(t.breakRate||.25):0));return Math.max(1,even(Math.max(1,2*unit(a).atk-df*(1-ignore))*p*(.95+Math.random()*.10)));}
-function hite(a,d,p=1,ignore=0){if(unit(d)?.isAlive())return lose(d,dmg(a,d,p,ignore));return 0;}
-function hitp(a,d,p,bleed=false,follow=false){const s=on();if(!unit(a)?.isAlive()||!unit(d)?.isAlive())return;let n=even(dmg(a,d,p)*(s.guard[d]??1));const c=s.counter[d];if(c)n=even(n*.62);if(s.cover===d&&d!=='M'&&unit('M').isAlive()){const part=even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45)),q=lose('M',part);n-=part;if(q&&bleed)tags('M').bleed=3;if(q){text(`${label('M')}が${q}ダメージを肩代わりした！`,`${label('M')}がダメージを肩代わりした`);MGSVisualHp.secondary(unit('M'),q);}}const v=lose(d,n);if(v&&bleed)tags(d).bleed=3;if(follow)MGSVisualHp.secondary(unit(d),v);if(c&&unit(d).isAlive()&&unit(a).isAlive()){if(!follow)MGSVisualHp.primary(unit(a),unit(d));const r=hite(d,a,c);text(`${label(d)}の反撃！ ${r}ダメージ！`,`${label(d)}の反撃`);MGSVisualHp.animation(unit(d),[unit(a)],-1);MGSVisualHp.secondary(unit(a),r);}}
+function hite(a,d,p=1,ignore=0){if(unit(d)?.isAlive())return lose(d,MGSBattleDifficulty.outgoing(19,dmg(a,d,p,ignore)));return 0;}
+function hitp(a,d,p,bleed=false,follow=false){const s=on();if(!unit(a)?.isAlive()||!unit(d)?.isAlive())return;let n=even(dmg(a,d,p)*(s.guard[d]??1));const c=s.counter[d];if(c)n=even(n*.62);n=MGSBattleDifficulty.incoming(19,n);if(s.cover===d&&d!=='M'&&unit('M').isAlive()){const part=even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45)),q=lose('M',part);n-=part;if(q&&bleed)tags('M').bleed=3;if(q){text(`${label('M')}が${q}ダメージを肩代わりした！`,`${label('M')}がダメージを肩代わりした`);MGSVisualHp.secondary(unit('M'),q);}}const v=lose(d,n);if(v&&bleed)tags(d).bleed=3;if(follow)MGSVisualHp.secondary(unit(d),v);if(c&&unit(d).isAlive()&&unit(a).isAlive()){if(!follow)MGSVisualHp.primary(unit(a),unit(d));const r=hite(d,a,c);text(`${label(d)}の反撃！ ${r}ダメージ！`,`${label(d)}の反撃`);MGSVisualHp.animation(unit(d),[unit(a)],-1);MGSVisualHp.secondary(unit(a),r);}}
 function begin(){const s=on();s.turn++;s.pt++;s.ended=false;s.guard={};s.counter={};s.cover=null;s.enemyOrder=null;s.regenDone=false;s.regenRoll=0;s.regenActual=0;s.plan={};const ps=alive(P);if(!ps.length)return;if(s.phase===1){for(const k of es())s.plan[k]=preSkill(k);return;}const heavy=s.pt%3===2;s.plan={fusion:heavy?'heavy':'normal',target:heavy?weak():null,normalHits:heavy?0:2,extra:s.fused.includes('extra')&&s.pt%2===1,regen:s.fused.includes('regen')};s.hitTargets=[];}
 function fuse(){const s=on(),keys=es();if(s.phase!==1||!keys.length||!alive(P).length)return;
  const bs=keys.map(unit),host=bs[0],log=BattleManager._logWindow,visual=typeof Window_BattleLog!=='undefined'&&log instanceof Window_BattleLog&&!!log._spriteset;
@@ -1783,7 +1820,10 @@ function fuse(){const s=on(),keys=es();if(s.phase!==1||!keys.length||!alive(P).l
  if(visual){fusionText('生き残った者たちが集まっていく','死者が集まっていく');log.push('mgsV41Gather',bs);log.push('waitForMovement');fusionText('ひとつに','ひとつに');log.push('mgsV41Glow',bs);log.push('mgsV41Reveal',bs,host);log.push('mgsV41Pause',5);log.push('mgsV41Impact');log.push('mgsV41Pause',19);fusionText(`${label('fusion')}が あらわれた！`,`${label('fusion')}があらわれた`);if(s.main)log.push('clear');else log.push('mgsV41Pause',30);}
  else{host._mgsV41FusionImage=true;text(`${label('fusion')}が あらわれた！`,`${label('fusion')}があらわれた`);}
 }
-function finish(){const s=on();if(!s||!s.turn||s.ended)return;s.ended=true;if(s.phase===1&&s.pt>=3)fuse();for(const k of alive(P)){const t=tags(k);if(t.bleed>0){const n=lose(k,Math.max(3,even(unit(k).mhp*.045)));t.bleed--;text(`${label(k)}は出血で${n}ダメージ。`,null);if(s.main)MGSVisualHp.secondary(unit(k),n);}if(t.brace>0&&!--t.brace)delete t.dfplus;}for(const k of es())if(tags(k).break>0)tags(k).break--;queueStatus();flushResults();if(s.main)BattleManager._logWindow?.push('clear');}
+function finish(){const s=on();if(!s||!s.turn||s.ended)return;s.ended=true;
+// V52: victory takes priority over fusion/end-turn bleeding, not over live phase changes.
+if(!es().length){flushResults();return;}
+if(s.phase===1&&s.pt>=3)fuse();for(const k of alive(P)){const t=tags(k);if(t.bleed>0){const n=lose(k,Math.max(3,even(unit(k).mhp*.045)));t.bleed--;text(`${label(k)}は出血で${n}ダメージ。`,null);if(s.main)MGSVisualHp.secondary(unit(k),n);}if(t.brace>0&&!--t.brace)delete t.dfplus;}for(const k of es())if(tags(k).break>0)tags(k).break--;queueStatus();flushResults();if(s.main)BattleManager._logWindow?.push('clear');}
 const setup=BattleManager.setup;BattleManager.setup=function(id){this._mgsGrave=null;setup.apply(this,arguments);if(id!==19||(!lab()&&!main())||!$dataEnemies[30]?.battlerName)return;const party=$gameParty.battleMembers().map(b=>b.actorId());if((main()?(party.length!==3||!P.every(k=>party.includes(ACT[k]))):party.join()!=='1,5,4')||$gameTroop.members().map(b=>b.enemyId()).join()!=='20,20,18,18,19,19,17,17')return;this._mgsGrave={...(main()?{main:true}:{}),turn:0,pt:0,phase:1,ended:true,host:null,fused:[],prekill:null,tags:Object.fromEntries([...P,...E,'fusion'].map(k=>[k,{}])),plan:{},guard:{},counter:{},cover:null,rewarded:false};for(const k of P){unit(k).changeLevel(3,false);unit(k).recoverAll();shownBleed.delete(unit(k));}for(const k of E)unit(k).recoverAll();this._preemptive=false;this._surprise=false;};
 const param=Game_BattlerBase.prototype.param;Game_BattlerBase.prototype.param=function(i){if(on()&&[0,1,2,3,6].includes(i)){const k=key(this);if(on().main&&P.includes(k))return param.apply(this,arguments);const v=P.includes(k)?(this.level>=4?next[k]:stats[k]):k==='fusion'?on().fusionStats:E.includes(k)?[210+(tags(k).preHp||0),0,21+(tags(k).preAtk||0),16+(tags(k).preDef||0),12]:null;if(v)return v[[0,1,2,3,6].indexOf(i)];}return param.apply(this,arguments);};
 const ename=Game_Enemy.prototype.name;Game_Enemy.prototype.name=function(){return on()&&key(this)?label(key(this)):ename.apply(this,arguments);};
@@ -1846,13 +1886,13 @@ const actionEnd=BattleManager.endAction;BattleManager.endAction=function(){const
 const end=BattleManager.endTurn;BattleManager.endTurn=function(){if(on())finish();return end.apply(this,arguments);};
 const check=BattleManager.checkBattleEnd;BattleManager.checkBattleEnd=function(){if(on()&&this._phase&&($gameParty.isAllDead()||$gameTroop.isAllDead()))finish();return check.apply(this,arguments);};
 const regen=Game_Battler.prototype.regenerateAll;Game_Battler.prototype.regenerateAll=function(){if(!on())return regen.apply(this,arguments);};
-const reward=BattleManager.gainRewards;BattleManager.gainRewards=function(){if(!on())return reward.apply(this,arguments);if(!on().rewarded){on().rewarded=true;for(const k of P){unit(k).changeLevel(4,false);unit(k).recoverAll();}}};
+const reward=BattleManager.gainRewards;BattleManager.gainRewards=function(){if(!on())return reward.apply(this,arguments);if(!on().rewarded){on().rewarded=true;for(const k of P){on().tags[k]={};shownBleed.delete(unit(k));unit(k).changeLevel(4,false);unit(k).recoverAll();}}};
 const term=Scene_Battle.prototype.terminate;Scene_Battle.prototype.terminate=function(){try{return term.apply(this,arguments);}finally{BattleManager._mgsGrave=null;}};
 const create=Scene_Battle.prototype.createAllWindows;Scene_Battle.prototype.createAllWindows=function(){create.apply(this,arguments);if(on()){if(typeof ImageManager!=='undefined'){const n=$dataEnemies[30].battlerName;if($gameSystem.isSideView())ImageManager.loadSvEnemy(n);else ImageManager.loadEnemy(n);}const w=new Window_Base(new Rectangle(0,0,Graphics.boxWidth,this.calcWindowHeight(on().main?2:3,false)));w.hide();this.addWindow(w);this._mgsGravePreview=w;}};
 const vis=Scene_Battle.prototype.updateVisibility;Scene_Battle.prototype.updateVisibility=function(){vis.apply(this,arguments);const w=this._mgsGravePreview,s=on();if(!w)return;if(!s||!BattleManager.isInputting()||$gameMessage.isBusy()){w.hide();return;}if(MGSBattlePreviewCovered(this)||(s.main&&BattleManager._logWindow?.isBusy?.())){w.hide();return;}w.y=0;const lines=s.phase===1?['魔族たちの様子が少しずつ変わっていく。']:[s.plan.fusion==='heavy'?`${label('fusion')}は${label(s.plan.target)}を睨み、腕を振り上げた`:`${label('fusion')}は不気味に身を揺らしている`,s.plan.regen?`${label('fusion')}の傷口が蠢いている`:''];if(s.main)for(let i=0;i<lines.length;i++)lines[i]=lines[i].replace(/[！。]+$/u,'');const hash=lines.join('|');if(w._key!==hash){w._key=hash;w.contents.clear();w.resetFontSettings();lines.forEach((l,i)=>w.drawText(l,0,i*w.lineHeight(),w.innerWidth));}w.show();};
 if(typeof Window_BattleActor!=='undefined'){const enabled=Window_BattleActor.prototype.isCurrentItemEnabled;Window_BattleActor.prototype.isCurrentItemEnabled=function(){if(on()){const a=BattleManager.inputtingAction(),t=this.actor(this.index());if(!t?.isAlive()||a?.item()?.id===23&&t===a.subject())return false;}return enabled.apply(this,arguments);};}
 // Same existing portrait-slot icon as the successful torture battle. Stagger icon pending asset choice.
-const showBleed=b=>!!(on()?.main&&b?.isActor()&&P.includes(key(b))&&shownBleed.get(b)&&MGSVisualHp.value(b)>0);
+const showBleed=b=>!!(on()?.main&&!on().rewarded&&b?.isActor()&&P.includes(key(b))&&shownBleed.get(b)&&MGSVisualHp.value(b)>0);
 const allIcons=Game_BattlerBase.prototype.allIcons;
 Game_BattlerBase.prototype.allIcons=function(){const icons=allIcons.apply(this,arguments);return showBleed(this)&&!icons.includes(12)?icons.concat(12):icons;};
 if(typeof Sprite_StateIcon!=='undefined'){
@@ -1907,8 +1947,8 @@ function varyHeal(n){return n+Math.floor(Math.random()*7)-3;}
 let coveredAction=null;
 function finishCover(a,act){if(!coveredAction||coveredAction.action!==act)return;coveredAction=null;waitDamage(['leader']);retaliate(a,act);coverEnd();}
 
-function hite(a,d,p=1,ignore=0){if(!unit(d)?.isAlive())return 0;return lose(d,damage(a,d,p,ignore));}
-let lastCounterAction=null;function retaliate(a,act){if(!unit('leader').isAlive()||!unit(a)?.isAlive()||act&&lastCounterAction===act)return;if(act)lastCounterAction=act;const v=lose(a,even(damage('leader',a,COUNTER)*(on().guard[a]??1)));event('retaliation',{target:a,amount:v});text(`${label('leader')}の反撃！`);if(!MGSPrisonEffects.counter(unit(a)))showAttack('leader',[a],$dataSystem.optSideView&&$dataAnimations?.[1]?1:-1);waitAnimation();showDamage(a,v);waitDamage([a]);}
+function hite(a,d,p=1,ignore=0){if(!unit(d)?.isAlive())return 0;return lose(d,MGSBattleDifficulty.outgoing(20,damage(a,d,p,ignore)));}
+let lastCounterAction=null;function retaliate(a,act){if(!unit('leader').isAlive()||!unit(a)?.isAlive()||act&&lastCounterAction===act)return;if(act)lastCounterAction=act;const v=lose(a,MGSBattleDifficulty.incoming(20,even(damage('leader',a,COUNTER)*(on().guard[a]??1))));event('retaliation',{target:a,amount:v});text(`${label('leader')}の反撃！`);if(!MGSPrisonEffects.counter(unit(a)))showAttack('leader',[a],$dataSystem.optSideView&&$dataAnimations?.[1]?1:-1);waitAnimation();showDamage(a,v);waitDamage([a]);}
 function coverEvent(d,n){event('cover',{target:d,recipient:'leader',amount:n,protectedDamage:0});}
 function offensive(action){return action?.subject()?.isActor()&&DataManager.isSkill(action.item())&&[1,11,12,21,31,32].includes(action.item()?.id);}
 // Front-view enemy sprites use the standard Sprite_Battler offset movement. The log waits before impact and after return.
@@ -1945,7 +1985,7 @@ if(typeof Sprite_Enemy!=='undefined'&&Sprite_Enemy.prototype.setupEffect){const 
 if(typeof Sprite_Enemy!=='undefined'){const moveEnd=Sprite_Enemy.prototype.onMoveEnd;Sprite_Enemy.prototype.onMoveEnd=function(){moveEnd.apply(this,arguments);if(this._mgsPrisonLayer!=null&&this._targetOffsetX===0&&this._targetOffsetY===0){if(this.parent)this.parent.setChildIndex(this,Math.min(this._mgsPrisonLayer,this.parent.children.length-1));delete this._mgsPrisonLayer;}};}
 
 const HEAVY=1.25,HUNT=0.62,COUNTER=0.6,FORGE_ATK=6,FORGE_DEF=4,FORGE_COST=45,NORMAL=0.4;
-function hitp(a,d,mode){const s=on();if(!unit(a).isAlive()||!unit(d)?.isAlive())return;const magic=mode==='hunt',big=mode==='heavy'||magic,c=!magic&&s.counter[d];let p=mode==='heavy'?HEAVY:magic?HUNT:a==='punk'?NORMAL+.03:NORMAL;if(a==='hunter'&&mode==='normal'&&tag(a).recoverTurn===s.turn){p*=0.2;if(!s.main)text(`${label(a)}は魔獣を呼び出した疲れが残っている`);}if(big){tag(a).recoverTurn=s.turn+1;const defended=!!s.guard[d]||!!c;const count=tag(a).unanswered||0;if(defended)tag(a).unanswered=0;else{p*=1.25*(1+count);tag(a).unanswered=count+1;}event('big',{actor:a,target:d,mode,defended,power:p});}let n=even(damage(a,d,p)*(s.guard[d]??1));if(c)n=even(n*.62);if(s.cover===d&&d!=='M'&&unit('M').isAlive()){const q=lose('M',even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45)));n-=q;if(q){text(`${label('M')}が${q}ダメージを肩代わりした！`);showDamage('M',q,false);}}const actual=lose(d,n);event('hit',{actor:a,target:d,amount:actual,mode});showDamage(d,actual);if(c&&unit(d).isAlive()&&unit(a).isAlive()){const real=recipient(a),covered=real!==a;if(covered)coverStart(a);text(`${label(d)}の反撃！`);showAttack(d,[real]);const r=hite(d,real,c);if(covered)coverEvent(a,r);showDamage(real,r);if(covered){waitDamage(['leader']);retaliate(d,null);coverEnd();}}}
+function hitp(a,d,mode){const s=on();if(!unit(a).isAlive()||!unit(d)?.isAlive())return;const magic=mode==='hunt',big=mode==='heavy'||magic,c=!magic&&s.counter[d];let p=mode==='heavy'?HEAVY:magic?HUNT:a==='punk'?NORMAL+.03:NORMAL;if(a==='hunter'&&mode==='normal'&&tag(a).recoverTurn===s.turn){p*=0.2;if(!s.main)text(`${label(a)}は魔獣を呼び出した疲れが残っている`);}if(big){tag(a).recoverTurn=s.turn+1;const defended=!!s.guard[d]||!!c;const count=tag(a).unanswered||0;if(defended)tag(a).unanswered=0;else{p*=1.25*(1+count);tag(a).unanswered=count+1;}event('big',{actor:a,target:d,mode,defended,power:p});}let n=even(damage(a,d,p)*(s.guard[d]??1));if(c)n=even(n*.62);n=MGSBattleDifficulty.incoming(20,n);if(s.cover===d&&d!=='M'&&unit('M').isAlive()){const q=lose('M',even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45)));n-=q;if(q){text(`${label('M')}が${q}ダメージを肩代わりした！`);showDamage('M',q,false);}}const actual=lose(d,n);event('hit',{actor:a,target:d,amount:actual,mode});showDamage(d,actual);if(c&&unit(d).isAlive()&&unit(a).isAlive()){const real=recipient(a),covered=real!==a;if(covered)coverStart(a);text(`${label(d)}の反撃！`);showAttack(d,[real]);const r=hite(d,real,c);if(covered)coverEvent(a,r);showDamage(real,r);if(covered){waitDamage(['leader']);retaliate(d,null);coverEnd();}}}
 function planMode(k){const b=unit(k),s=on();if(k==='merchant')return 'supply';if(k==='punk')return 'normal';if(k==='smith'||k==='hunter'){if(k==='smith'&&tag(k).recoverTurn===s.turn)return 'recover';if(k==='smith'){if(b.mp>=9&&b.hp>0&&alive(['hunter','leader']).length)return 'forge';}else if(s.turn%3===0&&b.mp>=9&&b.hp>14)return 'hunt';}return 'normal';}
 function begin(){const s=on();s.turn++;s.ended=false;s.guard={};s.counter={};s.cover=null;s.skip={};s.events=[];s.plan={};s.reviveChecked=false;const ps=alive(P);if(!ps.length)return;for(const k of alive(E)){const mode=planMode(k);s.plan[k]={mode,target:['heavy','hunt'].includes(mode)?weak():ps[(s.turn-1+E.indexOf(k))%ps.length]};}}
 function revive(){const s=on();if(s.revived||!unit('punk').isAlive()||unit('leader').isAlive())return;s.revived=true;const p=unit('punk'),b=unit('leader'),log=BattleManager._logWindow;const cost=lose('punk',p.hp);if(log?._spriteset?.findTargetSprite?.(b))b._mgsPrisonRaiseHold=true;b.revive();b.setHp(even(b.mhp*.55));event('revive',{cost,hp:b.hp});log?.push('mgsPrisonSacrificeAnimation',p,67,true);if(s.main)log?.push('mgsV26SacrificeLine',`${label('punk')}「アニキ… イキロ…」`);else text(`${label('punk')}「アニキ… イキロ…」`);waitAnimation();log?.push('performCollapse',p);log?.push('waitForEffect');log?.push('mgsPrisonRaisePosition',b);log?.push('waitForMovement');log?.push('mgsPrisonSacrificeAnimation',b,46,false);waitAnimation();log?.push('mgsPrisonReveal',b);log?.push('waitForEffect');if(s.main)log?.push('mgsV26SacrificeLine',`${label('leader')}「…スマネェ。」`);else text(`${label('leader')}「…スマネェ。」`);MGSRecoveryVisual.queue(b,b.hp);waitDamage(['leader']);}
@@ -1964,12 +2004,12 @@ function priority(a){if(a.isEnemy())return 3;const i=a.currentAction()?.item();i
 const ORDER=['merchant','punk','smith','hunter','leader'];const orders=BattleManager.makeActionOrders;BattleManager.makeActionOrders=function(){if(!on())return orders.apply(this,arguments);this._actionBattlers=[...$gameParty.battleMembers(),...$gameTroop.members()].sort((a,b)=>priority(a)-priority(b)||(a.isEnemy()&&b.isEnemy()?ORDER.indexOf(key(a))-ORDER.indexOf(key(b)):b.agi-a.agi));};
 const turn=BattleManager.processTurn;BattleManager.processTurn=function(){const s=on(),b=this._subject;if(s&&b?.isEnemy()){const k=key(b);if(!s.reviveChecked){s.reviveChecked=true;revive();}if(!b.isAlive()||s.skip[k])b.clearActions();else if(b.currentAction()){let mode=s.plan[k]?.mode||'wait';if(k==='punk')mode=unit('leader').isAlive()&&rate('leader')<.8?'heal':'normal';if(k==='merchant'&&(b.mp<10||!alive(E).some(q=>q!==k&&(unit(q).mhp-unit(q).hp>15||unit(q).mmp-unit(q).mp>6))))mode='normal';if(mode==='forge'&&(b.mp<9||!alive(['hunter','leader']).length)||mode==='hunt'&&(b.mp<9||b.hp<=14))mode='normal';b.currentAction().setSkill(modes[mode]);}}return turn.apply(this,arguments);};
 const target=Game_Action.prototype.targetsForAlive;Game_Action.prototype.targetsForAlive=function(u){if(on()&&this.subject().isEnemy()){const id=this.item()?.id,k=key(this.subject());if(id===73)return [unit('leader')];if([74,75,77,78,79].includes(id))return [this.subject()];const t=on().plan[k]?.target,ps=alive(P);return [unit(ps.includes(t)?t:weak())].filter(Boolean);}return target.apply(this,arguments);};
-const apply=Game_Action.prototype.apply;Game_Action.prototype.apply=function(b){if(!on())return apply.apply(this,arguments);const s=on(),a=key(this.subject()),d=key(b),i=this.item(),id=i.id;this.subject().clearResult();b.clearResult();if(!unit(a)?.isAlive()||!b.isAlive())return;const r=b.result();r.used=true;r.success=true;r.physical=this.isPhysical();if(E.includes(a)){if(id===74)supply();else if(id===73){MGSPrisonEffects.heal(unit('leader'));const rolled=varyHeal(30),[hp]=heal('leader',rolled,0,true);event('punkHeal',{hp,rolled});text(`${label(a)}は${label('leader')}の傷を塞いだ`);}else if(id===75){const order=['hunter','leader'],d=order.filter(k=>unit(k).isAlive()).sort((x,y)=>(tag(x).gear||0)-(tag(y).gear||0))[0];if(d){unit(a).gainMp(-9);const cost=lose(a,FORGE_COST);tag(d).gear=(tag(d).gear||0)+1;tag(d).atkplus=(tag(d).atkplus||0)+FORGE_ATK;tag(d).dfplus=(tag(d).dfplus||0)+FORGE_DEF;event('forge',{target:d,cost,atk:tag(d).atkplus,def:tag(d).dfplus});const fx=MGSPrisonEffects.donor(unit(a));showDamage(a,cost,false,fx);MGSPrisonEffects.transfer(unit(a),unit(d),'forge');if(s.main){BattleManager._logWindow?.push('mgsV26ClearLines');BattleManager._logWindow?.push('mgsV26ResultPage',[`${label(a)}は自らの肉体から装備を生み出した`,`${label(d)}が装備を身につけた`]);}else{text(`${label(a)}は自らの肉体から装備を生み出した！`);text(`${label(d)}が装備を身につけた！`);}if(fx)sideCollapse(a);else if($dataAnimations?.[56])showAttack(a,[d],56);}}else if(id===77){unit(a).gainMp(-9);const cost=lose(a,14);tag(a).recoverTurn=s.turn+1;const victims=alive(P),hits={};const add=(k,n)=>{hits[k]=(hits[k]||0)+n;};for(const q of victims){let n=even(damage(a,q,HUNT)*(s.guard[q]??1));if(s.cover===q&&q!=='M'&&unit('M').isAlive()){const share=lose('M',even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45)));n-=share;if(share){text(`${label('M')}が${share}ダメージを肩代わりした！`);add('M',share);}}const v=lose(q,n);event('hit',{actor:a,target:q,amount:v,mode:'hunt'});add(q,v);}const bs=victims.map(unit),log=BattleManager._logWindow;log?.push('mgsPrisonKnockback',bs);log?.push('waitForMovement');log?.push('mgsPrisonBatchDamage',Object.entries(hits).filter(([,n])=>n>0).map(([k,n])=>[unit(k),n]));for(const [k,n] of Object.entries(hits))if(n)text(`${label(k)}は${n}のダメージを受けた！`);log?.push('mgsPrisonWaitDamage',bs);log?.push('mgsPrisonKnockReturn',bs);log?.push('waitForMovement');log?.push('mgsPrisonKnockUnlock',bs);for(const k of victims)sideCollapse(k);showDamage(a,cost,false);}else if(id===72||id===76)hitp(a,d,id===76?'heavy':'normal');}else if(DataManager.isItem(i)){const v=MGSRecoveryItems.spec(id);if(v?.hp)heal(d,v.hp,0,false);else if(v?.mp)b.gainMp(Math.min(v.mp,b.mmp-b.mp));}else if(id===2||id===13)s.guard[a]=id===2?.5:MGSBattleSkillGrowth.value(unit(a),13,.32);else if(id===22)s.counter[a]=MGSBattleSkillGrowth.value(unit(a),22,.95);else if(id===23){if(d!==a)s.cover=d;else s.guard[a]=.5;}else if(id===33){tag(a).dfplus=even(unit(a).def*MGSBattleSkillGrowth.value(unit(a),33,.30));tag(a).brace=3;}else if(id===3)heal(d,63,0,false);else{hite(a,d,MGSBattleSkillGrowth.power(unit(a),id,{11:.68,12:.52,21:1.08,31:1.55,32:.85}[id]??1),id===21?MGSBattleSkillGrowth.value(unit(a),21,.35):0);if(id===12&&['supply','forge','heavy','hunt'].includes(s.plan[d]?.mode)&&unit(d).isAlive()){s.skip[d]=true;if(['heavy','hunt'].includes(s.plan[d].mode))tag(d).unanswered=0;event('interrupt',{target:d});text(`${label(d)}の体勢が崩れた！`);}if(id===32){tag(d).break=3;tag(d).breakRate=MGSBattleSkillGrowth.value(unit(a),32,.25);text(`${label(d)}の防御が崩れた！`);}}this.updateLastTarget(b);};
+const apply=Game_Action.prototype.apply;Game_Action.prototype.apply=function(b){if(!on())return apply.apply(this,arguments);const s=on(),a=key(this.subject()),d=key(b),i=this.item(),id=i.id;this.subject().clearResult();b.clearResult();if(!unit(a)?.isAlive()||!b.isAlive())return;const r=b.result();r.used=true;r.success=true;r.physical=this.isPhysical();if(E.includes(a)){if(id===74)supply();else if(id===73){MGSPrisonEffects.heal(unit('leader'));const rolled=varyHeal(30),[hp]=heal('leader',rolled,0,true);event('punkHeal',{hp,rolled});text(`${label(a)}は${label('leader')}の傷を塞いだ`);}else if(id===75){const order=['hunter','leader'],d=order.filter(k=>unit(k).isAlive()).sort((x,y)=>(tag(x).gear||0)-(tag(y).gear||0))[0];if(d){unit(a).gainMp(-9);const cost=lose(a,FORGE_COST);tag(d).gear=(tag(d).gear||0)+1;tag(d).atkplus=(tag(d).atkplus||0)+FORGE_ATK;tag(d).dfplus=(tag(d).dfplus||0)+FORGE_DEF;event('forge',{target:d,cost,atk:tag(d).atkplus,def:tag(d).dfplus});const fx=MGSPrisonEffects.donor(unit(a));showDamage(a,cost,false,fx);MGSPrisonEffects.transfer(unit(a),unit(d),'forge');if(s.main){BattleManager._logWindow?.push('mgsV26ClearLines');BattleManager._logWindow?.push('mgsV26ResultPage',[`${label(a)}は自らの肉体から装備を生み出した`,`${label(d)}が装備を身につけた`]);}else{text(`${label(a)}は自らの肉体から装備を生み出した！`);text(`${label(d)}が装備を身につけた！`);}if(fx)sideCollapse(a);else if($dataAnimations?.[56])showAttack(a,[d],56);}}else if(id===77){unit(a).gainMp(-9);const cost=lose(a,14);tag(a).recoverTurn=s.turn+1;const victims=alive(P),hits={};const add=(k,n)=>{hits[k]=(hits[k]||0)+n;};for(const q of victims){let n=MGSBattleDifficulty.incoming(20,even(damage(a,q,HUNT)*(s.guard[q]??1)));if(s.cover===q&&q!=='M'&&unit('M').isAlive()){const share=lose('M',even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45)));n-=share;if(share){text(`${label('M')}が${share}ダメージを肩代わりした！`);add('M',share);}}const v=lose(q,n);event('hit',{actor:a,target:q,amount:v,mode:'hunt'});add(q,v);}const bs=victims.map(unit),log=BattleManager._logWindow;log?.push('mgsPrisonKnockback',bs);log?.push('waitForMovement');log?.push('mgsPrisonBatchDamage',Object.entries(hits).filter(([,n])=>n>0).map(([k,n])=>[unit(k),n]));for(const [k,n] of Object.entries(hits))if(n)text(`${label(k)}は${n}のダメージを受けた！`);log?.push('mgsPrisonWaitDamage',bs);log?.push('mgsPrisonKnockReturn',bs);log?.push('waitForMovement');log?.push('mgsPrisonKnockUnlock',bs);for(const k of victims)sideCollapse(k);showDamage(a,cost,false);}else if(id===72||id===76)hitp(a,d,id===76?'heavy':'normal');}else if(DataManager.isItem(i)){const v=MGSRecoveryItems.spec(id);if(v?.hp)heal(d,v.hp,0,false);else if(v?.mp)b.gainMp(Math.min(v.mp,b.mmp-b.mp));}else if(id===2||id===13)s.guard[a]=id===2?.5:MGSBattleSkillGrowth.value(unit(a),13,.32);else if(id===22)s.counter[a]=MGSBattleSkillGrowth.value(unit(a),22,.95);else if(id===23){if(d!==a)s.cover=d;else s.guard[a]=.5;}else if(id===33){tag(a).dfplus=even(unit(a).def*MGSBattleSkillGrowth.value(unit(a),33,.30));tag(a).brace=3;}else if(id===3)heal(d,63,0,false);else{hite(a,d,MGSBattleSkillGrowth.power(unit(a),id,{11:.68,12:.52,21:1.08,31:1.55,32:.85}[id]??1),id===21?MGSBattleSkillGrowth.value(unit(a),21,.35):0);if(id===12&&['supply','forge','heavy','hunt'].includes(s.plan[d]?.mode)&&unit(d).isAlive()){s.skip[d]=true;if(['heavy','hunt'].includes(s.plan[d].mode))tag(d).unanswered=0;event('interrupt',{target:d});text(`${label(d)}の体勢が崩れた！`);}if(id===32){tag(d).break=3;tag(d).breakRate=MGSBattleSkillGrowth.value(unit(a),32,.25);text(`${label(d)}の防御が崩れた！`);}}this.updateLastTarget(b);};
 const invoke=BattleManager.invokeAction;BattleManager.invokeAction=function(a,b){if(!on())return invoke.apply(this,arguments);const act=this._action;this._logWindow.push('pushBaseLine');const attack=offensive(act)&&b.isEnemy(),d=key(b),actual=attack?recipient(d):d,real=attack?unit(actual):b,covered=attack&&actual!==d;if(covered&&coveredAction?.action!==act){coveredAction={action:act};coverStart(d);}if(attack&&real.isAlive()){this._logWindow.push('showAnimation',a,[real],act.item().animationId);waitAnimation();}const hp=real.hp;act.apply(real);if(covered)coverEvent(d,hp-real.hp);if(attack)showDamage(actual,hp-real.hp);else if(!a.isEnemy()||![72,73,74,75,76,77].includes(act.item()?.id))this._logWindow.displayActionResults(a,real);if(coveredAction?.action===act&&(!unit('leader').isAlive()||!this._targets?.length))finishCover(key(a),act);a.setLastTarget(b);this._logWindow.push('popBaseLine');};
 const end=BattleManager.endTurn;BattleManager.endTurn=function(){if(on())finish();return end.apply(this,arguments);};
 const check=BattleManager.checkBattleEnd;BattleManager.checkBattleEnd=function(){if(on()&&this._phase&&($gameParty.isAllDead()||$gameTroop.isAllDead()))finish();return check.apply(this,arguments);};
 const regen=Game_Battler.prototype.regenerateAll;Game_Battler.prototype.regenerateAll=function(){if(!on())return regen.apply(this,arguments);};
-const reward=BattleManager.gainRewards;BattleManager.gainRewards=function(){if(!on())return reward.apply(this,arguments);if(!on().rewarded){on().rewarded=true;for(const k of P){unit(k).changeLevel(5,false);unit(k).recoverAll();}}};
+const reward=BattleManager.gainRewards;BattleManager.gainRewards=function(){if(!on())return reward.apply(this,arguments);if(!on().rewarded){on().rewarded=true;for(const k of P){on().tags[k]={};unit(k).changeLevel(5,false);unit(k).recoverAll();}}};
 const term=Scene_Battle.prototype.terminate;Scene_Battle.prototype.terminate=function(){try{return term.apply(this,arguments);}finally{BattleManager._mgsPrison=null;}};
 const create=Scene_Battle.prototype.createAllWindows;Scene_Battle.prototype.createAllWindows=function(){create.apply(this,arguments);if(on()){const w=new Window_Base(new Rectangle(0,0,Graphics.boxWidth,this.calcWindowHeight(on().main?2:3,false)));w.hide();this.addWindow(w);this._mgsPrisonPreview=w;}};
 const vis=Scene_Battle.prototype.updateVisibility;Scene_Battle.prototype.updateVisibility=function(){vis.apply(this,arguments);const w=this._mgsPrisonPreview,s=on();if(!w)return;if(!s||!BattleManager.isInputting()||$gameMessage.isBusy()){w.hide();return;}if(MGSBattlePreviewCovered(this)){w.hide();return;}w.y=0;const lines=[...alive(E).filter(k=>['heavy','hunt'].includes(s.plan[k]?.mode)).map(k=>k==='hunter'?`${label(k)}の周囲に魔獣の影が集まっている`:`${label(k)}は${label(s.plan[k].target)}を睨み、武器を振り上げた`)];if(s.main){for(let i=0;i<lines.length;i++)lines[i]=lines[i].replace(/[！。]+$/u,'');if(unit('hunter')?.isAlive()&&tag('hunter').recoverTurn===s.turn)lines.push(`${label('hunter')}は疲弊している`);}if(!lines.length){w.hide();return;}const hash=lines.join('|');if(w._key!==hash){w._key=hash;w.contents.clear();w.resetFontSettings();lines.forEach((l,i)=>w.drawText(l,0,i*w.lineHeight(),w.innerWidth));}w.show();};
@@ -2043,7 +2083,13 @@ const waitD=b=>queue('mgsPrisonWaitDamage',[b]);
 const anim=(b,id)=>{queue('showAnimation',b,[b],id);queue('mgsPrisonWaitAnimation');};
 const hasSprite=b=>!!BattleManager._logWindow?._spriteset?.findTargetSprite?.(b);
 function hold(b,mode){if(hasSprite(b))b._mgsFatherVisualHold=mode;}
-function intro(){speak('もう…いいんだ…。だから…た…のむ……。');speak('ひと…お…もいに、ころ…してくれ……。');}
+// V55: keep the initial battle command/telegraph hidden until the final
+// native opening dialogue window has completely closed. No extra fixed wait.
+function intro(){
+ speak('もう…いいんだ…。だから…た…のむ……。');
+ if(on().main)queue('mgsFatherSpeak','ひと…お…もいに、ころ…してくれ……。','カノンパパ',true);
+ else speak('ひと…お…もいに、ころ…してくれ……。');
+}
 function transformVisual(b){waitD(b);if(on().main){queue('mgsV47FatherCrossfade');pause(120);queue('mgsV46FatherStopBgm');}else pause(60);speak('…あ…りが……と…な…。');pause(60);speak('カ……ノン……。');pause(120);queue('mgsFatherPulse',1);pause(30);speak('……ッ！');speak('ぐ……ぉぉおおおぉッ……！！');pause(30);queue('mgsFatherPulse',2);speak('ア……。');speak('ア゛……ア゛ァ……！！');pause(30);if(on().main){queue('mgsV31FatherClearPage');speak('もう……やだ……。','サヤカ');speak('サヤカ！！ 構えろ！！','謎の男');speak('……これ以上、苦しませるな。','謎の男');}queue('mgsFatherFlash');queue('mgsFatherTransform',b);if(on().main)queue('mgsV46FatherPhase2Bgm');queue('mgsFatherFlashWait');}
 function summonVisual(b){anim(b,46);queue('mgsFatherFade',b,true);queue('waitForEffect');text('カノンの幻影が現れた');}
 function vanishVisual(b,bossBattler,natural){waitD(bossBattler);anim(b,54);queue('mgsFatherFade',b,false);queue('waitForEffect');if(natural){text('カノンの幻影が消えた');pause(45);MGSFatherEffects.status(bossBattler,'grief');text(`${label('father2')}はその場にうなだれた`);}}
@@ -2051,12 +2097,12 @@ function lose(k,n){const b=unit(k),v=Math.min(b.hp,Math.max(0,even(n)));if(v)b.g
 function heal(k,n,mp=0,visual=true){const b=unit(k);if(!b.isAlive())return [0,0];const h=Math.min(n,b.mhp-b.hp),m=Math.min(mp,b.mmp-b.mp);if(h){b.gainHp(h);if(visual)MGSRecoveryVisual.queue(b,h);}if(m){b.gainMp(m);text(`${label(k)}のMPが${m}回復した！`);}return [h,m];}
 function damage(a,d,p=1,ignore=0){const df=unit(d).def*(tags(d).break>0?.75:1);return Math.max(1,even(Math.max(1,2*unit(a).atk-df*(1-ignore))*p*(.95+Math.random()*(1.05-.95))));}
 function popup(k,n){if(n<=0)return;const b=unit(k);BattleManager._logWindow?.push('mgsPrisonCounterDamage',b,n);text(`${label(k)}は${n}のダメージを受けた！`);if(b.isDead()&&!(on().phase===1&&k==='father'))BattleManager._logWindow?.push('performCollapse',b);}
-function hite(a,d,p=1,ignore=0,action=null){const s=on();if(!unit(d)?.isAlive())return 0;let n=damage(a,d,p,ignore);if(s.phase===2&&d==='father2'){if(activePhantom())n=even(n*.38);if(s.grief)n=even(n*1.8);else if(s.rage)n=even(n*.42);}const v=lose(d,n);event('hit',{actor:a,target:d,amount:v});popup(d,v);
+function hite(a,d,p=1,ignore=0,action=null){const s=on();if(!unit(d)?.isAlive())return 0;let n=damage(a,d,p,ignore);if(s.phase===2&&d==='father2'){if(activePhantom())n=even(n*.38);if(s.grief)n=even(n*1.8);else if(s.rage)n=even(n*.42);n=MGSBattleDifficulty.outgoing(21,n);}const v=lose(d,n);event('hit',{actor:a,target:d,amount:v});popup(d,v);
  if(s.phase===1&&v>0&&(!action||!s.counted.has(action))){if(action)s.counted.add(action);s.count++;s.hate=HATE[Math.min(5,s.count)];event('hate',{count:s.count,rate:s.hate});if(s.count<=5){MGSFatherEffects.status(unit(d),s.count===5?'hateMax':'hate');text(s.count===1?'カノンパパの目に憎悪が宿った':s.count===5?'カノンパパの中で憎悪が爆発した':'カノンパパの中で憎悪が膨らんでいく');}}
  else if(s.phase===2&&d==='phantom'&&v){s.rage=Math.max(s.rage,unit(d).isAlive()?3:99);s.nextfocus=a;s.phantomHit=true;if(!unit(d).isAlive())s.phantomKilled=true;if(action)s.phantomCounterAction=action;}
  else if(s.phase===2&&d==='father2'&&v&&a!==s.focus)s.nextfocus=a;
  return v;}
-function hitp(a,d,p,visual=null){const s=on();if(!unit(a)?.isAlive()||!unit(d)?.isAlive())return;const c=s.counter[d];if(s.phase===2){if(!MGSFatherEffects.hit(unit(d),visual||'focus'))MGSVisualHp.animation(unit(a),[unit(d)],$dataSkills[84]?.animationId??-1);p*=stats()[3];if(s.guard[d]||c)p*=1.4;}if(s.phase===1)MGSFatherEffects.hit(unit(d),s.plan==='smash'?'smash':'break');let n=even(damage(a,d,p)*(s.guard[d]??1));if(c)n=even(n*.62);if(s.cover===d&&d!=='M'&&unit('M').isAlive()){const part=even(n*MGSBattleSkillGrowth.value(unit('M'),23,s.gear==='upgrade'?.485:.45)),q=lose('M',part);n-=part;if(q){s.coverHits++;event('cover',{target:d,amount:q});text(`${label('M')}が${q}ダメージを肩代わりした！`);popup('M',q);}}const v=lose(d,n);event('hit',{actor:a,target:d,amount:v});popup(d,v);if(c&&unit(d).isAlive()&&unit(a).isAlive()){text(`${label(d)}の反撃！`);BattleManager._logWindow?.push('showAnimation',unit(d),[unit(a)],-1);MGSVisualHp.waitAnimation();hite(d,a,c);}}
+function hitp(a,d,p,visual=null){const s=on();if(!unit(a)?.isAlive()||!unit(d)?.isAlive())return;const c=s.counter[d];if(s.phase===2){if(!MGSFatherEffects.hit(unit(d),visual||'focus'))MGSVisualHp.animation(unit(a),[unit(d)],$dataSkills[84]?.animationId??-1);p*=stats()[3];if(s.guard[d]||c)p*=1.4;}if(s.phase===1)MGSFatherEffects.hit(unit(d),s.plan==='smash'?'smash':'break');let n=even(damage(a,d,p)*(s.guard[d]??1));if(c)n=even(n*.62);n=MGSBattleDifficulty.incoming(21,n,s.phase===2&&s.rage>0&&s.rage<90);if(s.cover===d&&d!=='M'&&unit('M').isAlive()){const part=even(n*MGSBattleSkillGrowth.value(unit('M'),23,s.gear==='upgrade'?.485:.45)),q=lose('M',part);n-=part;if(q){s.coverHits++;event('cover',{target:d,amount:q});text(`${label('M')}が${q}ダメージを肩代わりした！`);popup('M',q);}}const v=lose(d,n);event('hit',{actor:a,target:d,amount:v});popup(d,v);if(c&&unit(d).isAlive()&&unit(a).isAlive()){text(`${label(d)}の反撃！`);BattleManager._logWindow?.push('showAnimation',unit(d),[unit(a)],-1);MGSVisualHp.waitAnimation();hite(d,a,c);}}
 function phantomCounter(a,action){const s=on();if(s.phantomCounterAction!==action)return;s.phantomCounterAction=null;if(s.phase!==2||!unit('father2').isAlive()||!unit(a)?.isAlive())return;s.counterThisTurn=true;event('rage',{turns:s.rage,target:a});waitD(unit('phantom'));MGSFatherEffects.status(unit('father2'),'rage');text(`${label('father2')}が激昂した`);queue('mgsV31FatherClearPage');queue(s.main?'mgsV26ActionName':'addText','反撃');queue('mgsV04EnemyForward',unit('father2'));queue('waitForMovement');event('phantomCounter',{target:a,power:2.05});hitp('father2',a,2.05,'rage');queue('mgsV04EnemyReturn',unit('father2'));queue('waitForMovement');queue('mgsV31FatherClearPage');}
 function begin(){const s=on();s.turn++;s.pt++;s.ended=false;s.guard={};s.counter={};s.cover=null;s.nextfocus=null;s.events=[];s.enemyDone=false;s.counterThisTurn=false;s.phantomCounterAction=null;if(!alive(P).length)return;
  if(s.phase===1){if(s.pt===1)intro();s.focus=s.pt%4===1||s.pt%4===2?'S':'M';s.plan=s.pt%2===0?'self':s.pt%4===3?'break':'smash';return;}
@@ -2091,7 +2137,7 @@ const invoke=BattleManager.invokeAction;BattleManager.invokeAction=function(a,b)
 const end=BattleManager.endTurn;BattleManager.endTurn=function(){if(on())finish();return end.apply(this,arguments);};
 const check=BattleManager.checkBattleEnd;BattleManager.checkBattleEnd=function(){if(on()&&this._phase){if($gameParty.isAllDead())finish();else if(unit(boss()).isDead()){if(on().phase===1)return false;finish();}}return check.apply(this,arguments);};
 const regen=Game_Battler.prototype.regenerateAll;Game_Battler.prototype.regenerateAll=function(){if(!on())return regen.apply(this,arguments);};
-const reward=BattleManager.gainRewards;BattleManager.gainRewards=function(){if(!on())return reward.apply(this,arguments);if(!on().rewarded){on().rewarded=true;for(const k of P){unit(k).changeLevel(6,false);unit(k).recoverAll();}}};
+const reward=BattleManager.gainRewards;BattleManager.gainRewards=function(){if(!on())return reward.apply(this,arguments);if(!on().rewarded){on().rewarded=true;for(const k of P){on().tags[k]={};unit(k).changeLevel(6,false);unit(k).recoverAll();}}};
 // Prevent unused original troop loot from appearing in the lab victory UI.
 const rewards=BattleManager.makeRewards;BattleManager.makeRewards=function(){if(!on())return rewards.apply(this,arguments);this._rewards={gold:0,exp:0,items:[]};};
 const term=Scene_Battle.prototype.terminate;Scene_Battle.prototype.terminate=function(){try{return term.apply(this,arguments);}finally{stopFatherWave();BattleManager._mgsFather=null;}};
@@ -2099,13 +2145,22 @@ if(typeof Window_BattleLog!=='undefined'){
  const lp=Window_BattleLog.prototype;
  lp.mgsV31FatherResultPage=function(lines){this._lines=lines.slice(0,2);this.refresh();this._waitCount=MGSBattleMessageTiming.result;};
  lp.mgsV31FatherClearPage=function(){this._lines=[];this.refresh();};
- lp.mgsFatherSpeak=function(t,speaker='カノンパパ'){$gameMessage.setFaceImage('',0);$gameMessage.setSpeakerName(speaker);$gameMessage.setBackground(0);$gameMessage.setPositionType(2);$gameMessage.add(t);this.setWaitMode('mgsFatherMessage');};
+ lp.mgsFatherSpeak=function(t,speaker='カノンパパ',introEnd=false){$gameMessage.setFaceImage('',0);$gameMessage.setSpeakerName(speaker);$gameMessage.setBackground(0);$gameMessage.setPositionType(2);$gameMessage.add(t);this.setWaitMode(introEnd?'mgsFatherIntroMessage':'mgsFatherMessage');
+  if(introEnd&&on()?.main&&SceneManager._scene instanceof Scene_Battle)SceneManager._scene._mgsFatherIntroUiPending=true;
+ };
  // Queue audio commands rather than playing immediately when combat state changes.
  lp.mgsV47FatherCrossfade=function(){if(on()?.main){startFatherWave();AudioManager.fadeOutBgm(2);}};
  lp.mgsV46FatherStopBgm=function(){if(on()?.main)AudioManager.stopBgm();};
  lp.mgsV46FatherPhase2Bgm=function(){if(on()?.main&&on().phase===2){stopFatherWave();playFatherBgm(2);}};
  lp.mgsFatherPause=function(n){this._mgsFatherFrames=globalThis.MGSBattleLab?.fatherFast?.()?Math.min(n,6):n;this.setWaitMode('mgsFatherFrames');};
- const wait=lp.updateWaitMode;lp.updateWaitMode=function(){if(this._waitMode==='mgsFatherMessage'){if($gameMessage.isBusy())return true;this._waitMode='';return false;}if(this._waitMode==='mgsFatherFrames'){if(this._mgsFatherFrames-->0)return true;this._waitMode='';return false;}return wait.apply(this,arguments);};
+ const wait=lp.updateWaitMode;lp.updateWaitMode=function(){if(this._waitMode==='mgsFatherMessage'||this._waitMode==='mgsFatherIntroMessage'){
+  if($gameMessage.isBusy())return true;
+  if(this._waitMode==='mgsFatherIntroMessage'){
+   const w=SceneManager._scene?._messageWindow;
+   if(w?.isClosed&&!w.isClosed())return true;
+  }
+  this._waitMode='';return false;
+ }if(this._waitMode==='mgsFatherFrames'){if(this._mgsFatherFrames-->0)return true;this._waitMode='';return false;}return wait.apply(this,arguments);};
  // V48: synchronize the approved V05-A SE with the existing visuals without adding waits.
  const v48FatherUpdate=lp.update;
  lp.update=function(){
@@ -2133,6 +2188,32 @@ if(typeof Sprite_Enemy!=='undefined'){
  const effect=Sprite_Enemy.prototype.setupEffect; if(effect)Sprite_Enemy.prototype.setupEffect=function(){const h=on()&&this._enemy?._mgsFatherVisualHold;if(h){if(h==='transform'&&this._appeared&&this._enemy.isEffectRequested()){this.startEffect(this._enemy.effectType());this._enemy.clearEffect();}return;}return effect.apply(this,arguments);};
 }
 // Input must not open during queued dialogue or the summon sequence (startInput queues both).
+// V56: V55 real capture showed status opening 1F before input and sliding
+// from idle-center x=96 while visible. Position it while closed; start all
+// initial command UI windows together using their native 8F opening.
+const statusVisibility=Scene_Battle.prototype.updateStatusWindowVisibility;
+if(statusVisibility)Scene_Battle.prototype.updateStatusWindowVisibility=function(){
+ if(this._mgsFatherIntroUiPending&&on()?.main&&on().phase===1){
+  this._statusWindow.close();
+  this._statusWindow.x=this.statusWindowRect().x;
+  return;
+ }
+ return statusVisibility.apply(this,arguments);
+};
+for(const name of ['startPartyCommandSelection','startActorCommandSelection']){
+ const select=Scene_Battle.prototype[name];
+ if(!select)continue;
+ Scene_Battle.prototype[name]=function(){
+  if(this._mgsFatherIntroUiPending&&on()?.main&&on().phase===1){
+   this._mgsFatherIntroUiPending=false;
+   this._statusWindow.x=this.statusWindowRect().x;
+   this._statusWindow.open();
+   const w=this._mgsFatherPreview;
+   if(w){w.openness=0;w.open();}
+  }
+  return select.apply(this,arguments);
+ };
+}
 const inputVisibility=Scene_Battle.prototype.updateInputWindowVisibility;
 if(inputVisibility)Scene_Battle.prototype.updateInputWindowVisibility=function(){if(on()&&BattleManager._logWindow?.isBusy()){this.closeCommandWindows();this.hideSubInputWindows();return;}return inputVisibility.apply(this,arguments);};
 const create=Scene_Battle.prototype.createAllWindows;Scene_Battle.prototype.createAllWindows=function(){create.apply(this,arguments);if(on()){const name=$dataEnemies[27].battlerName;if(typeof ImageManager!=='undefined'){if($gameSystem.isSideView())ImageManager.loadSvEnemy(name);else ImageManager.loadEnemy(name);}const w=new Window_Base(new Rectangle(0,0,Graphics.boxWidth,this.calcWindowHeight(on().main?2:3,false)));w.hide();this.addWindow(w);this._mgsFatherPreview=w;}};
@@ -2146,6 +2227,7 @@ function choose(mode){const s=on(),ps=alive(P),w=weak(),cmd={};if(!w||!unit(boss
  if(active&&policy==='kill')return Object.fromEntries(ps.map(k=>[k,offense(k,'phantom',0)]));if(policy==='noswitch'&&!s.grief)return Object.fromEntries(ps.map(k=>[k,rate(k)<.55&&unit(k).mp>=4?[3,k]:k===s.focus?offense(k,'father2',4):[2,k]]));if(s.grief)return Object.fromEntries(ps.map(k=>[k,offense(k,'father2',0)]));
  const other=ps.find(k=>k!==d);cmd[d]=defense(d,false);if(other){if((rate(w)<(policy==='safe'?.72:.62)&&unit(other).mp>=4&&s.streak===0)||(rate(d)<.55&&unit(other).mp>=4&&s.streak<2))cmd[other]=[3,w];else cmd[other]=offense(other,'father2',active?12:4,!active);if(policy==='cover'&&d==='S'&&rate(d)<.55&&s.streak>=1&&unit(other).mp>=7&&rate(other)>.60)cmd[other]=[23,'S'];if(w===other&&rate(w)<.32&&unit(d).mp>=4&&s.streak===0&&rate(d)>.80&&cmd[other][0]!==3)cmd[d]=[3,w];else if(d==='S'&&s.streak>=1&&unit(d).mp>=7)cmd[d]=defense(d);else if(d==='M'&&s.streak>=1&&unit(d).mp>=7&&policy==='counter')cmd[d]=[22,d];}
  if(policy==='cover'&&ps.length===2){if(s.focus==='S'&&s.streak===0&&!s.coverHits&&unit('M').mp>=7&&rate('M')>.65){cmd.S=[2,'S'];cmd.M=[23,'S'];}else if(cmd.M?.[0]===23){cmd.M=offense('M','father2',4,!active);if(unit('S').mp>=4&&rate('S')>.55&&s.streak===0)cmd.S=[3,'S'];}}return cmd;}
+MGSRescueBridge.fatherFinish=()=>{if(on()?.phase===2)transition();};
 BattleManager._mgsFatherApi=Object.freeze({version:'V27',active:on,snapshot,unit,actorKey:key,choose,setGear:g=>{if(lab()&&STATS[g]){selectedGear=g;return true;}return false;},gear:()=>selectedGear,resetGear:()=>{selectedGear='base';}});
 })();
 // Main V35: enable the validated brothers module on Map149; keep Map007 lab settings.
@@ -2181,13 +2263,13 @@ function heal(k,n,reason=""){const b=unit(k);if(!b?.isAlive())return 0;const v=M
 function mpHeal(k,n){const b=unit(k),v=Math.max(0,Math.min(n,b.mmp-b.mp));if(v){b.gainMp(v);text(`${label(k)}のMPが${v}回復した！`);}return v;}
 function anim(a,bs,id){q('showAnimation',a,bs,id);q('mgsPrisonWaitAnimation');}
 function selectedSlot(act,d){const s=on();if(s.lastClone[d]!==act._mgsV35Epoch&&act._mgsV35Position!==undefined&&slots(d).length){return slots(d).find(b=>s.positions[d].get(b)===act._mgsV35Position)||null;}return act._mgsV30Slot??null;}
-function phit(a,d,mul=1,ignore=0,slot=null,id=1){const s=on();if(!unit(a)?.isAlive()||!unit(d)?.isAlive())return 0;let b=unit(d);if(E.includes(d)&&slots(d).length){b=slots(d).includes(slot)?slot:pick(slots(d));const pos=s.positions[d].get(b);if(isDecoy(b)){anim(unit(a),[b],id===12?37:-1);q('mgsV30Miss',b);narrate('スカッ！');q('mgsPrisonWaitDamage',[b]);event('cloneMiss',{actor:a,target:d,slot:pos});vanish(b);return 0;}event('cloneBreak',{actor:a,target:d,slot:pos});anim(unit(a),[b],id===12?37:-1);const v=lose(d,damage(a,d,mul,ignore));clearClones(d);event('hit',{actor:a,target:d,amount:v,id});return v;}
- anim(unit(a),[b],id===12?37:-1);const v=lose(d,damage(a,d,mul,ignore));event('hit',{actor:a,target:d,amount:v,id});return v;}
+function phit(a,d,mul=1,ignore=0,slot=null,id=1){const s=on();if(!unit(a)?.isAlive()||!unit(d)?.isAlive())return 0;let b=unit(d);if(E.includes(d)&&slots(d).length){b=slots(d).includes(slot)?slot:pick(slots(d));const pos=s.positions[d].get(b);if(isDecoy(b)){anim(unit(a),[b],id===12?37:-1);q('mgsV30Miss',b);narrate('スカッ！');q('mgsPrisonWaitDamage',[b]);event('cloneMiss',{actor:a,target:d,slot:pos});vanish(b);return 0;}event('cloneBreak',{actor:a,target:d,slot:pos});anim(unit(a),[b],id===12?37:-1);const v=lose(d,MGSBattleDifficulty.outgoing(22,damage(a,d,mul,ignore)));clearClones(d);event('hit',{actor:a,target:d,amount:v,id});return v;}
+ anim(unit(a),[b],id===12?37:-1);const v=lose(d,MGSBattleDifficulty.outgoing(22,damage(a,d,mul,ignore)));event('hit',{actor:a,target:d,amount:v,id});return v;}
 function theft(d,body=null){const s=on();if(!unit('D').isAlive()||!unit(d).isAlive())return;const available=MGSRecoveryItems.ids.filter(id=>count(id)>0);if(!available.length)return;if(on().main&&!s.mug)actionName('ぬすむ');if(s.guard[d]){if(s.main)q('mgsV38Blocked',unit(d));event('stealBlocked',{target:d});text(`${label(d)}は持ち物を守った！`);return;}if(Math.random()>=(s.mug?C.mug:C.steal)){if(!s.mug)clearName();return;}const id=pick(available);$gameParty.loseItem($dataItems[id],1);const es=alive(E),v=MGSRecoveryItems.spec(id),total=v.hp||v.mp,values=es.map((_,i)=>Math.floor(total/es.length)+(i===es.length-1?total%es.length:0));if(s.main)q('mgsV38Steal',unit(d),body||unit('D'),$dataItems[id].iconIndex);if(s.main)mainPage(`${label('D')}が${$dataItems[id].name}を${s.mug?'奪った':'盗んだ'}`,es.length===2?'二人で分け合った':`${label('D')}は${$dataItems[id].name}を使った`);else{text(`${label('D')}が${$dataItems[id].name}を${s.mug?'ぶんどった':'盗んだ'}！`);text(es.length===2?'二人で分けて使った！':`${label('D')}はその場で使った！`);}anim(unit('D'),es.flatMap(visual),38);const actual=es.map((k,i)=>v.hp?heal(k,values[i]):mpHeal(k,values[i]));event('steal',{id,targets:es,values,actual,mug:s.mug});}
 function statusApply(d){const s=on(),k=pick(STATUS);s.pending[d][k]=k==='bleed'?999:3;event('statusApply',{target:d,status:k});const id={poison:61,paralysis:66,confusion:65,bleed:0,atkdown:59,defdown:59}[k];if(id)anim(unit('B'),[unit(d)],id);else if(s.main)q('mgsV38Particles',unit(d),'#e83a47',true);if(s.main)queueIcons(d);narrate(`${label(d)}は${SN[k]}状態になった！（次ターンから有効）`,`${label(d)}${{poison:'は毒に侵された',paralysis:'は麻痺した',confusion:'は混乱した',bleed:'は出血した',atkdown:'の攻撃力が低下した',defdown:'の防御力が低下した'}[k]}`);}
 function emul(a){return slots(a).length>1?(a==='B'?(on().solo?C.soloCloneB:C.cloneB):C.cloneD):on().solo?(a==='B'?C.soloB:C.soloD):(a==='B'?C.normalB:C.normalD);}
 function ehit(a,d,coat,factor,body=null,first=true){const s=on();if(!unit(a).isAlive()||!unit(d)?.isAlive())return;const bs=body?[body]:visual(a);if(s.main){if(first){if(coat)actionName('薬刃');else if(a==='D'&&s.mug)actionName('ぶんどる');else if(factor<1)actionName('追撃');else clearName();}}else{if(coat)text(`${label(a)}はナイフに薬を塗った！`);if(coat)text('薬刃');else if(a==='D'&&s.mug)text('ぶんどる攻撃');else if(factor<1)text('追撃');}q('mgsV30Lunge',bs,22);q('waitForMovement');if(s.main&&coat)q('mgsV38Particles',unit(d),'#a67ad2',false);anim(body||unit(a),[unit(d)],coat?14:6);
- let n=even(damage(a,d,emul(a)*(coat?C.coat:1)*factor)*(s.guard[d]??1));const counter=s.counter.has(d);if(counter)n=even(n*.62);n=Math.max(1,n);if(s.cover===d&&d==='S'&&unit('M').isAlive()){const share=lose('M',even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45)));n-=share;event('cover',{target:d,amount:share});if(share)narrate(`${label('M')}がダメージを肩代わりした！`,`${label('M')}が${label(d)}をかばった`);}const v=lose(d,n);event('hit',{actor:a,target:d,amount:v,coat,factor,body:body?.index()??unit(a).index()});q('mgsV30Lunge',bs,0);q('waitForMovement');if(v&&unit(d).isAlive()&&coat&&!s.volleyCoat){s.volleyCoat=true;if(Math.random()<C.status)statusApply(d);}if(v&&a==='D'&&s.theftEnabled&&!s.volleyStolen){s.volleyStolen=true;theft(d,body);}if(v&&counter&&unit(d).isAlive()&&unit(a).isAlive()){if(s.main)actionName('反撃');else text(`${label(d)}の反撃！`);phit(d,a,MGSBattleSkillGrowth.value(unit(d),22,.95),0,null,22);clearName();}}
+ let n=even(damage(a,d,emul(a)*(coat?C.coat:1)*factor)*(s.guard[d]??1));const counter=s.counter.has(d);if(counter)n=even(n*.62);n=MGSBattleDifficulty.incoming(22,Math.max(1,n));if(s.cover===d&&d==='S'&&unit('M').isAlive()){const share=lose('M',even(n*MGSBattleSkillGrowth.value(unit('M'),23,.45)));n-=share;event('cover',{target:d,amount:share});if(share)narrate(`${label('M')}がダメージを肩代わりした！`,`${label('M')}が${label(d)}をかばった`);}const v=lose(d,n);event('hit',{actor:a,target:d,amount:v,coat,factor,body:body?.index()??unit(a).index()});q('mgsV30Lunge',bs,0);q('waitForMovement');if(v&&unit(d).isAlive()&&coat&&!s.volleyCoat){s.volleyCoat=true;if(Math.random()<C.status)statusApply(d);}if(v&&a==='D'&&s.theftEnabled&&!s.volleyStolen){s.volleyStolen=true;theft(d,body);}if(v&&counter&&unit(d).isAlive()&&unit(a).isAlive()){if(s.main)actionName('反撃');else text(`${label(d)}の反撃！`);phit(d,a,MGSBattleSkillGrowth.value(unit(d),22,.95),0,null,22);clearName();}}
 function drug(){const s=on(),es=alive(E);if(s.main)actionName('服薬');else{text(`${label('B')}は薬を飲んだ！`);if(es.length===2)text(`${label('D')}も薬を飲んだ！`);}anim(unit('B'),es.flatMap(visual),56);for(const a of es){const r=Math.random(),k=s.restrictedDrug?(r<.5?0:1):r<(1-C.extra)/3?0:r<(1-C.extra)*2/3?1:r<1-C.extra?2:3;s.buffs[a][k]++;event('drug',{actor:a,kind:k,stacks:s.buffs[a].slice()});if(s.main)q('mgsV38Aura',visual(a),k,false);if(s.main)mainPage(`${label(a)}の${['攻撃力が上がった','防御力が上がった','再生力が増した','動きが速くなった'][k]}`,`${label(a)}の${['防御力が低下した','攻撃力が低下した','動きが鈍くなった','身体が蝕まれる'][k]}`);else{text(`${label(a)}の${BN[k]}が上がった！`);text(`${label(a)}の${['防御力がわずかに低下した。','攻撃力がわずかに低下した。','敏捷性がわずかに低下した。','身体に負担がかかり始めた。'][k]}`);}}}
 function begin(){const s=on();s.turn++;s.ended=false;s.events=[];s.guard={};s.counter=new Set();s.cover=null;s.stop={};s.done={};const es=alive(E),ps=alive(P);s.rageEntry=false;let entry=false;if(es.length===1&&!s.solo){s.solo=es[0];s.pt=0;entry=true;event('solo',{actor:s.solo,buffs:s.buffs[s.solo].slice()});if(s.solo==='B'){cloneSet('B',6,true);s.rageEntry=true;if(s.main){q('mgsV38Aura',visual('B'),0,true);mainPage(`${label('B')}は激昂した`);}else{text(`${label('B')}は激昂した！`);anim(unit('B'),visual('B'),57);}}else{text(`${label('D')}『に…兄ちゃん！！』`);anim(unit('D'),visual('D'),34);cloneSet('D',6,true);if(s.main){q('mgsV38Aura',visual('D'),0,true);mainPage(`${label('D')}は激昂した`);}else{text(`${label('D')}は激昂した！`);anim(unit('D'),visual('D'),57);}unit('D').gainMp(-Math.min(3,unit('D').mp));}}s.pt++;s.focus=ps[(s.turn-1)%Math.max(1,ps.length)]||'S';s.target={B:s.solo?s.focus:other(ps,s.focus),D:s.focus};const p4=(s.pt-1)%4+1,p3=(s.pt-1)%3+1;s.drink=es.includes('B')&&(s.solo==='B'?s.pt%2===0:p4===1||p4===3);s.restrictedDrug=!s.solo&&p4===1;s.coat=es.includes('B')&&(s.solo==='B'?s.pt%2===0:p4===4);s.spawn=es.includes('D')&&(s.solo==='D'?p3===1:p4===2);s.spawnDone=entry&&s.solo==='D';if(s.spawn&&!s.spawnDone){if(!s.solo&&unit('B').isAlive())cloneSet('B',3);cloneSet('D',s.solo==='D'?6:3);s.spawnDone=true;unit('D').gainMp(-Math.min(3,unit('D').mp));}s.mug=es.includes('D')&&!s.solo&&p4===4;s.theftEnabled=es.includes('D')&&(s.solo==='D'?p3===3:p4===1||p4===4);s.baseBudget={};s.budget={};for(const a of es){s.baseBudget[a]=a==='B'&&s.solo==='B'?2:1;s.budget[a]=s.baseBudget[a]+s.buffs[a][3];}s.mode=s.drink?'drug':s.coat?'coat':s.spawn?'clone':'normal';}
 function actionCost(a){const s=on();return Number(a==='B'&&s.drink)+Number(a==='D'&&s.spawn&&!s.solo);}
@@ -2276,6 +2358,7 @@ function choose(mode,missed=false){const s=on(),ps=alive(P),es=alive(E),cmd={};i
  if(ignoreClones){for(const a of ps)if(cmd[a]&&E.includes(cmd[a][1]))cmd[a][2]=0;return cmd;}
  const available=Object.fromEntries(es.map(k=>[k,slots(k).map((_,i)=>i)]));for(const a of ps){const k=cmd[a]?.[1];if(!E.includes(k)||!slots(k).length)continue;const opts=available[k].length?available[k]:slots(k).map((_,i)=>i),i=pick(opts);cmd[a][2]=i;available[k]=available[k].filter(x=>x!==i);}return cmd;}
 
+MGSRescueBridge.brothersFinish=()=>{if(on())for(const k of E)clearClones(k,true);};
 BattleManager._mgsBrothersApi=Object.freeze({version:'V40',active:on,snapshot,unit,actorKey:key,choose,preview,targetIndex,setGear:g=>{if(lab()&&ST[g]){gear=g;return true;}return false;},gear:()=>gear,resetGear:()=>{gear='base';}});
 })();
 
@@ -2372,7 +2455,8 @@ if(typeof Window_BattleLog!=='undefined'&&typeof Window_BattleLog.prototype.push
   const motion=Sprite_Actor.prototype.refreshMotion;if(motion)Sprite_Actor.prototype.refreshMotion=function(){const st=states.get(this._actor);if(st&&st.hp>0&&this._actor.isDead()){this.startMotion(st.hp<st.max/4?'dying':'wait');return;}return motion.apply(this,arguments);};
  }
 }
-return Object.freeze({atImpact,animation,waitAnimation,secondary,primary,value:b=>states.get(b)?.hp??b.hp});
+return Object.freeze({atImpact,animation,waitAnimation,secondary,primary,value:b=>states.get(b)?.hp??b.hp,
+rescuePresentNow(bs){present([...new Set(bs)].map(record).filter(Boolean));}});
 })();
 
 // V42: Hide TP in the managed battle status window only; no TP logic changes.
@@ -3047,5 +3131,280 @@ const MGSFatherEffects=(()=>{
             if(log)log.push('mgsPrisonWaitDamage',[actor]);
         }
         return out;
+    };
+})();
+
+// V54: first-father impact -> native narration 60F; preserve V53 close pause and synchronized KO.
+// A rescue action is resolved once, on a battle-log timeline. No forced victory,
+// event flags, scene transfers, or storage writes are made by this feature.
+(()=>{
+    "use strict";
+    const KEY="_mgsRescueV1";
+    const battles={
+        17:{map:119,state:"_mgsApe",skills:[92]},
+        18:{map:145,state:"_mgsTorture",skills:[93]},
+        19:{map:147,state:"_mgsGrave",skills:[94]},
+        20:{map:148,state:"_mgsPrison",skills:[95]},
+        21:{map:132,state:"_mgsFather",skills:[96]},
+        22:{map:149,state:"_mgsBrothers",skills:[97,98]}
+    };
+    // Approved SE preview V03: B/B/A/B/D/A/A. Frame cues at 60 fps.
+    const specs={"92":{"animation":106,"impact":61,"end":144,"cues":[["Thunder8",21,58,100],["Thunder7",59,65,100]]},"93":{"animation":107,"impact":61,"end":162,"cues":[["Fire6",30,58,100],["Explosion3",59,48,100]]},"94":{"animation":108,"impact":78,"end":174,"cues":[["Ice6",33,50,100],["Ice10",52,63,100]]},"95":{"animation":109,"impact":64,"end":162,"cues":[["Earth5",23,55,100],["SE_GiantRockImpact",59,30,100]]},"96":{"animation":110,"impact":101,"end":186,"cues":[["Saint5",25,55,100],["Saint7",86,58,100],["Magic1",89,48,100],["Explosion2",101,59,100]]},"97":{"animation":111,"impact":84,"end":322,"cues":[["Darkness4",26,51,100],["Darkness8",44,52,100],["Darkness4",180,51,100],["Darkness8",198,52,100]]},"98":{"animation":112,"impact":108,"end":210,"cues":[["Saint4",22,53,100],["Saint9",108,60,100],["Explosion2",108,37,100]]}};
+    const rescueSkill=i=>!!i&&i.id>=92&&i.id<=98&&DataManager.isSkill(i);
+    const sayaka=b=>!!b?.isActor?.()&&b.actorId()===1;
+    function info(){
+        const id=$gameTroop?.troop?.()?.id, cfg=battles[id], state=cfg&&BattleManager[cfg.state];
+        return state&&$gameMap?.mapId()===cfg.map&&(id===17||state.main)&&!BattleManager.isBattleTest()
+            ?{id,cfg,state}:null;
+    }
+    function ledger(system=$gameSystem){
+        if(!system)return {};
+        const v=system[KEY];
+        if(!v||typeof v!=="object"||Array.isArray(v))system[KEY]={};
+        return system[KEY];
+    }
+    function entry(id,system=$gameSystem){
+        const v=ledger(system)[id];
+        return {losses:Number.isSafeInteger(v?.losses)&&v.losses>0?Math.min(999,v.losses):0,
+            reflected:id===22&&v?.reflected===true};
+    }
+    function threshold(){
+        const d=window.MGS_Difficulty?.get?.();
+        return d===1||d===2?d:3;
+    }
+    function unlocked(b){
+        const f=info();
+        if(!f||!$gameParty?.inBattle()||!sayaka(b))return [];
+        const e=entry(f.id);
+        if(f.id===22&&e.reflected)return [97,98];
+        return e.losses>=threshold()?[f.cfg.skills[0]]:[];
+    }
+    function allowed(b,i){
+        return rescueSkill(i)&&unlocked(b).includes(i.id)&&b.mp>0&&
+            b.meetsUsableItemConditions(i)&&!b.isConfused()&&!(info()?.id===22&&(info().state.status.S?.paralysis||info().state.status.S?.confusion))&&!b.isSkillSealed(i.id)&&!b.isSkillTypeSealed(i.stypeId);
+    }
+    const addSkills=Game_Actor.prototype.skills;
+    Game_Actor.prototype.skills=function(){
+        const list=addSkills.apply(this,arguments);
+        return [...list,...unlocked(this).map(id=>$dataSkills[id]).filter(i=>i&&!list.includes(i))];
+    };
+    const skillConditions=Game_BattlerBase.prototype.meetsSkillConditions;
+    Game_BattlerBase.prototype.meetsSkillConditions=function(i){
+        if(rescueSkill(i))return allowed(this,i);
+        return skillConditions.apply(this,arguments);
+    };
+    const mpCost=Game_BattlerBase.prototype.skillMpCost;
+    Game_BattlerBase.prototype.skillMpCost=function(i){
+        return rescueSkill(i)?Math.max(1,this.mp):mpCost.apply(this,arguments);
+    };
+    const isValid=Game_Action.prototype.isValid;
+    Game_Action.prototype.isValid=function(){
+        return rescueSkill(this.item())?allowed(this.subject(),this.item()):isValid.apply(this,arguments);
+    };
+    // Direct target invocations cannot accidentally execute a rescue skill as
+    // an ordinary damage formula or enter one of the custom cover branches.
+    const apply=Game_Action.prototype.apply;
+    Game_Action.prototype.apply=function(target){
+        if(rescueSkill(this.item()))return;
+        return apply.apply(this,arguments);
+    };
+    const setup=BattleManager.setup;
+    BattleManager.setup=function(){
+        this._mgsRescueCounted=false;
+        this._mgsRescueReflected=false;
+        const result=setup.apply(this,arguments),f=info();
+        // Preload only this encounter's approved animation sheets. MZ handles encryption.
+        if(f)for(const id of f.cfg.skills){
+            preload(specs[id].animation);
+            if(id===94)preload(114);
+            if(id===96)preload(113);
+        }
+        return result;
+    };
+    const defeat=BattleManager.processDefeat;
+    BattleManager.processDefeat=function(){
+        const f=info();
+        if(f&&!this._canLose&&!this._mgsRescueCounted&&$gameParty.isAllDead()){
+            this._mgsRescueCounted=true;
+            const e=entry(f.id);e.losses=Math.min(999,e.losses+1);
+            if(f.id===22&&this._mgsRescueReflected)e.reflected=true;
+            ledger()[f.id]=e;
+        }
+        return defeat.apply(this,arguments);
+    };
+    const victory=BattleManager.processVictory;
+    BattleManager.processVictory=function(){
+        const f=info();
+        if(f&&$gameTroop.isAllDead()&&!$gameParty.isAllDead())delete ledger()[f.id];
+        return victory.apply(this,arguments);
+    };
+    const orders=BattleManager.makeActionOrders;
+    BattleManager.makeActionOrders=function(){
+        const r=orders.apply(this,arguments);
+        if(info()&&Array.isArray(this._actionBattlers)){
+            const i=this._actionBattlers.findIndex(a=>sayaka(a)&&allowed(a,a.currentAction()?.item()));
+            if(i>0)this._actionBattlers.unshift(this._actionBattlers.splice(i,1)[0]);
+        }
+        return r;
+    };
+    const start=BattleManager.startAction;
+    BattleManager.startAction=function(){
+        const a=this._subject,x=a?.currentAction(),i=x?.item();
+        if(!rescueSkill(i))return start.apply(this,arguments);
+        if(!allowed(a,i))return; // forced/invalid rescue must never fall through
+        this._phase="action";this._action=x;this._targets=[];
+        a.cancelMotionRefresh();
+        a.useItem(i); // exact dynamic cost; no recovery until normal victory
+        x.applyGlobal();
+        const l=this._logWindow;
+        l.push("performActionStart",a,x);
+        l.push("waitForMovement");
+        l.push("performAction",a,x);
+        l.push("mgsRescueTimeline",a,i.id);
+    };
+    // Native MV animations are kept silent; play each approved cue once per cast
+    // regardless of the number of enemies (or decoys) on screen.
+    function preload(id){
+        const a=$dataAnimations?.[id];
+        if(!a)return [];
+        return [a.animation1Name,a.animation2Name].filter(Boolean).map(n=>ImageManager.loadAnimation(n)).filter(Boolean);
+    }
+    const enemies=()=> $gameTroop.aliveMembers();
+    const allies=()=> $gameParty.battleMembers().filter(b=>b.isAlive());
+    const line=(l,v)=>{l._lines=Array.isArray(v)?v:[v];l.refresh?.();};
+    function dialogue(l,t,message,speaker=""){
+        // Same native message window as the father's existing transformation dialogue.
+        // Keep the rescue log busy and freeze the effects timeline until this page closes.
+        line(l,[]);
+        t.awaitingMessage=true;
+        $gameMessage.setFaceImage("",0);
+        $gameMessage.setSpeakerName(speaker);
+        $gameMessage.setBackground(0);
+        $gameMessage.setPositionType(2);
+        $gameMessage.add(message);
+    }
+    function show(l,targets,animation){
+        // Request separately in the same frame, avoiding MZ's per-target delay and duplicate SE.
+        for(const b of targets)$gameTemp.requestAnimation([b],animation,false);
+    }
+    function se(cue){
+        AudioManager.playSe({name:cue[0],volume:cue[2],pitch:cue[3],pan:0});
+    }
+    function hits(l,targets,amount){
+        // Measure every target first. Then set all HP before presentation or battle-end checks.
+        const list=targets.filter(b=>b?.isAlive()).map(b=>[b,amount(b),b.hp]);
+        for(const [b,n] of list)b.setHp(Math.max(0,b.hp-n));
+        MGSVisualHp.rescuePresentNow(list.map(e=>e[0]));
+        const keepActor=SoundManager.playActorDamage,keepEnemy=SoundManager.playEnemyDamage;
+        SoundManager.playActorDamage=()=>{};SoundManager.playEnemyDamage=()=>{};
+        try{l.mgsPrisonBatchDamage(list.filter(e=>e[1]>0).map(e=>[e[0],e[1]]));}
+        finally{SoundManager.playActorDamage=keepActor;SoundManager.playEnemyDamage=keepEnemy;}
+        for(const [b] of list)if(b.isDead())l.performCollapse(b);
+    }
+    const shake=power=>$gameScreen?.startShake(power,8,12);
+    function impact(l,t){
+        const f=info();if(!f||t.impacted)return;
+        t.impacted=true;
+        if(t.id===97)return; // attack fails completely; every enemy remains intact
+        if(t.id===96&&t.firstFather){
+            const b=BattleManager._mgsFatherApi.unit("father");
+            hits(l,[b],b=>Math.max(0,b.hp-1));shake(5);return;
+        }
+        if(t.id===96){
+            hits(l,[BattleManager._mgsFatherApi.unit("father2")],b=>b.hp);
+        }else if(t.id===98){
+            // Real bodies only; no sibling transformation/last-clone gift.
+            hits(l,["B","D"].map(k=>BattleManager._mgsBrothersApi.unit(k)),b=>b.hp);
+        }else hits(l,enemies(),b=>b.hp);
+        // The rescue is decisive. Do not run bleed/regen/revival after the
+        // simultaneous lethal hit. Father's existing phantom cleanup is separate.
+        if(f.id!==21)f.state.ended=true;
+        shake(t.id===96||t.id===98||t.id===95?8:5);
+    }
+    function counter(l,t){
+        if(t.countered)return;t.countered=true;
+        const f=info();if(!f)return;
+        const targets=allies();
+        hits(l,targets,()=>999);
+        // The caster is still "acting" until endAction. MZ otherwise chooses
+        // the walk motion even when her HP/state already indicate death.
+        // End that action pose on this same impact frame, for dead allies only.
+        t.counterVictims=targets.filter(b=>b.isDead());
+        for(const b of t.counterVictims)b.setActionState("done");
+        shake(t.firstFather?9:7);
+        f.state.ended=true;
+        if(t.id===97)BattleManager._mgsRescueReflected=true;
+    }
+    function finish(l,t){
+        const f=info();
+        if(f&&t.id===96&&!t.firstFather)MGSRescueBridge.fatherFinish();
+        if(f&&t.id===98)MGSRescueBridge.brothersFinish();
+        if(f&&t.id===96&&!t.firstFather)f.state.ended=true;
+        l._lines=[];l.refresh?.();
+        l.push("waitForEffect");
+        l._mgsRescueTimeline=null;l._waitMode="";
+    }
+    // The caster steps back after setActionState("done"). MZ's onMoveEnd
+    // refresh would interrupt her 36F damage pose after only ~12F.
+    // Hold only these KO victims' native damage motion until its normal end.
+    // All movement, non-counter motions, and the final dead pose remain native.
+    const refreshCounterMotion=Sprite_Actor.prototype.refreshMotion;
+    if(refreshCounterMotion)Sprite_Actor.prototype.refreshMotion=function(){
+        const t=BattleManager._logWindow?._mgsRescueTimeline,b=this._actor;
+        if(t?.countered&&t.counterVictims?.includes(b)&&b.isDead()&&
+           this._motion===Sprite_Actor.MOTIONS.damage&&
+           (this._pattern<2||this._motionCount<this.motionSpeed()))return;
+        return refreshCounterMotion.apply(this,arguments);
+    };
+    const lp=Window_BattleLog.prototype;
+    const lead=8; // native MZ base delay before the first MV cell appears
+    lp.mgsRescueTimeline=function(subject,id){
+        const f=info();if(!f||!specs[id])return;
+        const spec=specs[id],firstFather=id===96&&f.state.phase===1;
+        const animation=id===94&&f.state.phase===2?114:spec.animation;
+        const targets=id===96?[BattleManager._mgsFatherApi.unit(firstFather?"father":"father2")]:enemies();
+        this._mgsRescueTimeline={subject,id,spec,firstFather,animation,targets,
+            bitmaps:[...preload(animation),...(firstFather?preload(113):[])],
+            loading:0,frame:-lead,started:false,impacted:false,countered:false,awaitingMessage:false};
+        line(this,$dataSkills[id].name);this.setWaitMode("mgsRescueTimeline");
+    };
+    const updateWait=lp.updateWaitMode;
+    lp.updateWaitMode=function(){
+        if(this._waitMode!=="mgsRescueTimeline")return updateWait.apply(this,arguments);
+        const t=this._mgsRescueTimeline;
+        if(!t||!info()){this._mgsRescueTimeline=null;this._waitMode="";return false;}
+        if(t.awaitingMessage){
+            if($gameMessage.isBusy())return true;
+            // Father's sad narration: wait for the actual closing animation too.
+            // Brothers keep the accepted existing page-to-page timing.
+            const w=SceneManager._scene?._messageWindow;
+            if(t.firstFather&&w?.isClosed&&!w.isClosed())return true;
+            t.awaitingMessage=false;
+        }
+        if(!t.started){
+            // Wait for the actual bitmaps rather than letting sound lead a cold decode.
+            if(t.bitmaps.some(b=>b.isReady&&!b.isReady())&&t.loading++<300)return true;
+            t.started=true;show(this,t.targets,t.animation);
+        }
+        const f=t.frame++,id=t.id, spec=t.spec;
+        for(const c of spec.cues)if(c[1]===f)se(c);
+        if(f===spec.impact)impact(this,t);
+        if(t.firstFather){
+            if(f===161)dialogue(this,t,"カノンパパは悲しそうな顔でサヤカを見つめている");
+            // Frames 162..191: 30F silence after the message window closes.
+            if(f===192){show(this,allies().slice(0,1),113);line(this,"悲しみの強打");}
+            if(f===200){for(const c of [["SE_GiantRockImpact",200,30,100],["Blow3",200,55,100]])se(c);counter(this,t);}
+        }else if(id===97){
+            // V57: same 60F impact-to-dialogue pause as first-form Father.
+            // No damage on first impact; preserve all relative reflected SE/KO cues.
+            const firstPage=spec.impact+60;
+            if(f===firstPage)dialogue(this,t,"なんとも心地よい空気だな。","ディズ");
+            if(f===firstPage+1)dialogue(this,t,"お前たちに礼をくれてやろう。","フォズ");
+            if(f===firstPage+2){show(this,allies(),spec.animation);line(this,"跳ね返る悪意");}
+            if(f===firstPage+94)counter(this,t);
+        }
+        const end=t.firstFather?284:spec.end;
+        if(f>=end){finish(this,t);return false;}
+        return true;
     };
 })();

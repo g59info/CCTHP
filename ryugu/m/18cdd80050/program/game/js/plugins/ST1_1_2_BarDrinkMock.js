@@ -882,6 +882,8 @@
     "use strict";
 
     const pluginName = "ST1_1_2_BarDrinkMock";
+    // MGS difficulty: 1=優しい, 2=普通, 3=地獄.
+    const timerForDifficulty = () => ({1:60,2:50}[window.MGS_Difficulty?.get?.()] ?? CFG.timerSec);
     const params = PluginManager.parameters(pluginName);
 
     function clampAbsorbSeVolume(raw) {
@@ -1636,7 +1638,8 @@
             this.active = false;
             this.failed = false;
             this.remaining = 150;
-            this.timeLeft = CFG.timerSec;
+            this._timerSec = timerForDifficulty();
+            this.timeLeft = this._timerSec;
             this.playElapsed = 0;
             this.holdElapsed = 0;
             this.detectElapsed = 0;
@@ -1939,7 +1942,8 @@
             this.failElapsed = 0;
             this.failReason = "";
             this.remaining = 150;
-            this.timeLeft = CFG.timerSec;
+            this._timerSec = timerForDifficulty();
+            this.timeLeft = this._timerSec;
             this.playElapsed = 0;
             this.holdElapsed = 0;
             this.detectElapsed = 0;
@@ -2374,14 +2378,14 @@
             const interval = Math.max(0.5, CFG.refillIntervalSec);
             // 最後の候補が「停止→ボトル表示→B猶予」まで収まるように少し余白を取る。
             const safety = CFG.masterStareSec + CFG.refillWindowSec + 2.0;
-            const latest = Math.max(0.5, CFG.timerSec - safety);
+            const latest = Math.max(0.5, this._timerSec - safety);
             const first = clamp(CFG.refillFirstSec, 0.5, latest);
             const times = [];
             for (let t = first; t <= latest + 0.0001; t += interval) {
                 times.push(t);
                 if (times.length >= 32) break;
             }
-            if (times.length === 0) times.push(Math.max(0.5, Math.min(first, CFG.timerSec * 0.5)));
+            if (times.length === 0) times.push(Math.max(0.5, Math.min(first, this._timerSec * 0.5)));
 
             const minCfg = Math.floor(Math.min(CFG.masterPourMinCount, CFG.masterPourMaxCount));
             const maxCfg = Math.floor(Math.max(CFG.masterPourMinCount, CFG.masterPourMaxCount));
@@ -3495,7 +3499,7 @@
         }
 
         meterRatio() {
-            const total = Math.max(0.001, CFG.timerSec);
+            const total = Math.max(0.001, this._timerSec);
             return clamp(this.timeLeft / total, 0, 1);
         }
 
@@ -3523,7 +3527,26 @@
         }
     }
 
-    const BarDrinkMock = new BarDrinkMockManager();
+    let BarDrinkMock = new BarDrinkMockManager();
+    // Only transient manager fields are discarded. Do not call abort()/finish()
+    // on a restored map: these also manipulate events and switches.
+    function resetBarSession() {
+        BarDrinkMock._stopAbsorbSe();
+        BarDrinkMock = new BarDrinkMockManager();
+        window.BarDrinkMock = BarDrinkMock;
+    }
+    const oldExtractBar = DataManager.extractSaveContents;
+    DataManager.extractSaveContents = function() {
+        const result = oldExtractBar.apply(this, arguments);
+        resetBarSession();
+        return result;
+    };
+    const oldNewGameBar = DataManager.setupNewGame;
+    DataManager.setupNewGame = function() {
+        const result = oldNewGameBar.apply(this, arguments);
+        resetBarSession();
+        return result;
+    };
 
     // V60: #0235で通常ページ→ミニゲーム用ページへ切り替わる瞬間に、
     // 足踏みアニメの「今のコマ」とアニメーション進行度だけを引き継ぐ。
