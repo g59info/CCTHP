@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc ST3_2-1 転がり岩制御 v3.11 / ロード後の岩停止状態復元
+ * @plugindesc ST3_2-1 転がり岩制御 v3.12 / 中間リトライの無音停止復元
  * @author OpenAI
  *
  * @param DebugDisplay
@@ -516,12 +516,15 @@
         const r = rock();
         if (!r) return false;
         stopRollingSe();
+        r.refresh();
         r.locate(GOAL_X, ROLL_Y);
         r._jumpCount = 0;
         r._jumpPeak = 0;
         r.setTransparent(false);
         r.setWalkAnime(false);
         r.setStepAnime(false);
+        r.setDirectionFix(false);
+        r.setDirection(6);
         r.setDirectionFix(true);
         r.setThrough(false);
         state = createRockState("DONE");
@@ -746,7 +749,9 @@
     };
 
     window.ST3RollingRock = Object.assign(window.ST3RollingRock || {}, {
-        resetForRetry
+        resetForRetry,
+        // Never replay startRock / finishPush / playWallImpact during restoration.
+        restoreStoppedRock
     });
 
     const _Game_Map_update_RollingRockV20 = Game_Map.prototype.update;

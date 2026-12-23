@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v7.44 闘技場追跡中メニュー・セーブ禁止／旧セーブ救済・お守り復元（v7.42継承）
+ * @plugindesc v7.46 難易度別の闘技場途中セーブ・通常表示復元・メニュー遷移停止
  * @author OpenAI
  *
  * @param MapId
@@ -4339,16 +4339,136 @@
       $gameSwitches.value(ST1_CHASE_SWITCH_ID) && !$gameSwitches.value(40));
   }
 
+  // V7.45: safe manual saves in normal/easy. A new save includes
+  // a durable copy of the original opening checkpoint, not a new retry point.
+  let arenaLoadRecord = null;
+  let arenaLoading = false;
+  let arenaResumePending = false;
+  const arenaKey = "_mgsArenaMidV1";
+
+  function arenaDifficultyAllowsSave() {
+    const id = window.MGS_Difficulty?.get?.();
+    return id === 1 || id === 2;
+  }
+
+  function arenaHasOpeningCheckpoint() {
+    const cp = window.CheckpointSystem;
+    return !!(cp?.exportArenaRetry && cp?.importArenaRetry &&
+      cp.hasArenaRetry?.() && cp.checkpointId() === ST1_RETRY_CHECKPOINT_ID);
+  }
+
+  function arenaStableState(ignoreTransfer = false, allowPlayerMoving = false) {
+    if (!isProductionArenaChasing() || !$gamePlayer || !$gameScreen || !$dataMap) return false;
+    const ev = enemy();
+    const armor = stage1ArmorEvent();
+    const shield = stage1ShieldEvent();
+    if (!ev || !armor || !shield || !ev._apeStage1AiActive || ev._erased ||
+        ev._apeState !== S.chase || ![11,12,20,30].includes(stage1Phase()) ||
+        $gameSwitches.value(ST1_GEAR_COMPLETE_SWITCH_ID) ||
+        $gameSwitches.value(ST1_SWORD_AVAILABLE_SWITCH_ID) ||
+        $gameSwitches.value(ST1_RETRY_SWITCH_ID) ||
+        stage1MessageEventPaused() || D.deathTransitionActive ||
+        D.deathTitleRequested || D.deathReport || D.successReport ||
+        D.shieldThrowActive || armor._stage1ArmorDropping ||
+        ["waitMessage","fly","settle"].includes(shield._st1ShieldTestState) ||
+        (stage1Phase() === 20 && $gameVariables.value(ST1_COMBO_SUCCESS_VAR_ID) >= 3 &&
+          !shield._st1ShieldTestTriggered) ||
+        ev._apeAttackAimTimer > 0 || ev._apeWallRecoilFrames > 0 ||
+        ev._apeWallRecoverPause > 0 || ev._apeChaseRecoverFromEdge ||
+        ev._apeJumpShadowVisible || ev._apeSwordWindowActive ||
+        ev.isMoveRouteForcing() || ev.isJumping() ||
+        $gamePlayer._apeStunFrames > 0 || charmActive() ||
+        $gamePlayer.isTransparent() || $gamePlayer.isThrough() ||
+        $gamePlayer.isDirectionFixed() || $gamePlayer.isJumping() ||
+        (!allowPlayerMoving && $gamePlayer.isMoving()) ||
+        $gamePlayer.isMoveRouteForcing() || $gamePlayer.isInVehicle() ||
+        (!ignoreTransfer && $gamePlayer.isTransferring()) ||
+        $gameScreen.brightness() !== 255 || $gameScreen._shakeDuration > 0 ||
+        $gameScreen.shake() !== 0 || $gameScreen._flashDuration > 0 ||
+        !stage1ChasePointIsFloor(ev._realX, ev._realY)) return false;
+    const distance = playerDistance(ev);
+    return Number.isFinite(distance) && distance >= 3;
+  }
+
+  // Only a safe grounded chase can be normalized. Attack telegraphs,
+  // airborne frames, armor/weapon effects and death visuals stay untouched.
+  function normalizeArenaSaveAppearance() {
+    const ev = enemy();
+    ev.setOpacity(255);
+    ev._apeBaseOpacity = 255;
+    ev.setTransparent(false);
+  }
+
+  // MZ keeps updating the outgoing Scene_Map for its menu transition wait.
+  // Freeze gameplay immediately on a permitted menu/direct-save transition,
+  // including PC/mobile shortcuts, so a new attack cannot start behind it.
+  const _Arena_mapStop = Scene_Map.prototype.stop;
+  Scene_Map.prototype.stop = function() {
+    if ((SceneManager.isNextScene(Scene_Menu) || SceneManager.isNextScene(Scene_Save)) &&
+        $gameSystem?.isMenuEnabled() && arenaStableState()) {
+      normalizeArenaSaveAppearance();
+      this._mgsArenaMenuFreeze = true;
+    }
+    return _Arena_mapStop.apply(this, arguments);
+  };
+  const _Arena_updateMain = Scene_Map.prototype.updateMain;
+  Scene_Map.prototype.updateMain = function() {
+    if (this._mgsArenaMenuFreeze) return;
+    return _Arena_updateMain.apply(this, arguments);
+  };
+
+  // Compare map definition, not the system-wide version ID. This allows a
+  // compatible update elsewhere in the game to keep the exact arena event
+  // positions. If Map119 itself changed, fall back to the old safe restart.
+  function arenaMapSignature() {
+    const data = JSON.stringify($dataMap);
+    let h = 2166136261;
+    for (let i = 0; i < data.length; i++) {
+      h = Math.imul(h ^ data.charCodeAt(i), 16777619);
+    }
+    return data.length + ":" + (h >>> 0).toString(16);
+  }
+
   const _Game_System_isMenuEnabled_ArenaV09 = Game_System.prototype.isMenuEnabled;
   Game_System.prototype.isMenuEnabled = function() {
     return _Game_System_isMenuEnabled_ArenaV09.apply(this, arguments) &&
-      !(this === $gameSystem && isProductionArenaChasing());
+      (this !== $gameSystem || !isProductionArenaChasing() ||
+       (arenaDifficultyAllowsSave() && arenaHasOpeningCheckpoint() && arenaStableState(false, true)));
   };
 
   const _Game_System_isSaveEnabled_ArenaV09 = Game_System.prototype.isSaveEnabled;
   Game_System.prototype.isSaveEnabled = function() {
     return _Game_System_isSaveEnabled_ArenaV09.apply(this, arguments) &&
-      !(this === $gameSystem && isProductionArenaChasing());
+      (this !== $gameSystem || !isProductionArenaChasing() ||
+       (arenaDifficultyAllowsSave() && arenaHasOpeningCheckpoint() && arenaStableState()));
+  };
+
+  // Direct save calls must obey the same gate. The difficulty transaction
+  // uses makeSaveContents directly after checking its current-mode permission.
+  const _Arena_saveGame = DataManager.saveGame;
+  DataManager.saveGame = function(id) {
+    if (isProductionArenaChasing() && (id <= 0 || !$gameSystem.isSaveEnabled())) {
+      return Promise.reject(new Error("Arena save not currently permitted."));
+    }
+    return _Arena_saveGame.apply(this, arguments);
+  };
+  const _Arena_makeSaveContents = DataManager.makeSaveContents;
+  DataManager.makeSaveContents = function() {
+    const c = _Arena_makeSaveContents.apply(this, arguments);
+    if (!arenaLoading && arenaStableState() && arenaHasOpeningCheckpoint()) {
+      const retry = window.CheckpointSystem.exportArenaRetry();
+      if (retry) {
+        normalizeArenaSaveAppearance();
+        c[arenaKey] = { version: 1, map: arenaMapSignature(), retry };
+      }
+    }
+    return c;
+  };
+  const _Arena_extractSaveContents = DataManager.extractSaveContents;
+  DataManager.extractSaveContents = function(c) {
+    const result = _Arena_extractSaveContents.apply(this, arguments);
+    arenaLoadRecord = arenaLoading ? c[arenaKey] || null : null;
+    return result;
   };
 
   // Only the four known Map119 rewards can be undone. The acquisition self-switch
@@ -4432,13 +4552,19 @@
   // death-return reset path, including its AI ownership recovery.
   const oldLoadApe = DataManager.loadGame;
   DataManager.loadGame = function() {
-    return oldLoadApe.apply(this, arguments).then(result => {
+    arenaLoadRecord = null;
+    arenaResumePending = false;
+    arenaLoading = true;
+    return Promise.resolve().then(() => oldLoadApe.apply(this, arguments)).then(result => {
       if (result !== false) resetStage1TransientRuntimeAfterRetry(false);
+      else arenaLoadRecord = null;
       return result;
-    });
+    }).finally(() => { arenaLoading = false; });
   };
   const oldNewGameApe = DataManager.setupNewGame;
   DataManager.setupNewGame = function() {
+    arenaLoadRecord = null;
+    arenaResumePending = false;
     const result = oldNewGameApe.apply(this, arguments);
     resetStage1TransientRuntimeAfterRetry(false);
     return result;
@@ -4448,19 +4574,55 @@
   Scene_Load.prototype.reloadMapIfUpdated = function() {
     _Scene_Load_reloadMapIfUpdated_ArenaV09.apply(this, arguments);
     legacyArenaRecoveryPending = false;
-    recoverLegacyArenaSave();
+    arenaResumePending = false;
+    if (isProductionArenaChasing() && arenaLoadRecord?.version === 1) {
+      // Map data is loaded asynchronously by Scene_Map.create; validate there
+      // before standard performTransfer can replace the saved event objects.
+      arenaResumePending = true;
+    } else {
+      arenaLoadRecord = null;
+      recoverLegacyArenaSave();
+    }
   };
 
-  // Do not overwrite even the autosave slot just because recovery moved the player.
+  const _Arena_onMapLoaded = Scene_Map.prototype.onMapLoaded;
+  Scene_Map.prototype.onMapLoaded = function() {
+    if (arenaResumePending) {
+      const record = arenaLoadRecord;
+      arenaResumePending = false;
+      arenaLoadRecord = null;
+      const sameMapTransfer = !$gamePlayer.isTransferring() ||
+        ($gamePlayer.newMapId() === 119 && $gamePlayer._needsMapReload);
+      if (sameMapTransfer && record?.map === arenaMapSignature() &&
+          arenaStableState(true) && window.CheckpointSystem?.importArenaRetry?.(record.retry)) {
+        // Preserve the exact saved map/camera/continuous positions and timers.
+        // Standard reload is safe to skip only for an identical Map119.
+        if ($gamePlayer.isTransferring()) {
+          $gamePlayer.clearTransferInfo();
+          $gamePlayer._needsMapReload = false;
+        }
+        this._transfer = false;
+        normalizeArenaSaveAppearance();
+        $gameMap.requestRefresh();
+      } else if (recoverLegacyArenaSave()) {
+        this._transfer = true;
+      }
+    }
+    return _Arena_onMapLoaded.apply(this, arguments);
+  };
+
+  // Never overwrite an autosave during recovery or a chase.
   const _Scene_Map_shouldAutosave_ArenaV09 = Scene_Map.prototype.shouldAutosave;
   Scene_Map.prototype.shouldAutosave = function() {
-    if (legacyArenaRecoveryPending && $gameMap && $gameMap.mapId() === 119) return false;
+    if (isProductionArenaChasing() ||
+        (legacyArenaRecoveryPending && $gameMap && $gameMap.mapId() === 119)) return false;
     return _Scene_Map_shouldAutosave_ArenaV09.apply(this, arguments);
   };
   // === END MGS PUBLIC HOTFIX V09 ===
 
   const _Scene_Map_start_ApeRetry = Scene_Map.prototype.start;
   Scene_Map.prototype.start = function() {
+    this._mgsArenaMenuFreeze = false;
     _Scene_Map_start_ApeRetry.call(this);
     // The recovery transfer has finished; future normal autosaves keep their existing behavior.
     legacyArenaRecoveryPending = false;

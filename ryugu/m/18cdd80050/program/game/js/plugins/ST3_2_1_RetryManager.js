@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc ST3 Map152 リトライ初期化＋クリア後再挑戦ポータル＋SE v2.3
+ * @plugindesc ST3 Map152 リトライ初期化＋クリア後再挑戦ポータル＋SE v2.4 / 中間リトライ
  * @author OpenAI
  *
  * @param PortalWarpVolume
@@ -75,6 +75,8 @@
     const MAP_ID = 152;
     const RETRY_X = 1;
     const RETRY_Y = 3;
+    const MID_RETRY_X = 26;
+    const MID_RETRY_Y = 8;
     const RESET_EXIT_MAP_ID = 150;
     const OLD_CHARM_ITEM_ID = 101;
     const PLATE_CHEST_EVENT_ID = 44;
@@ -114,6 +116,7 @@
     const ENTRY_KEY = "_st3Map152EntrySnapshot";
     const storedEntrySnapshot = () => $gameSystem && $gameSystem[ENTRY_KEY];
     let retryArmed = false;
+    let midRetryArmed = false;
     let portalArrivalLock = null;
 
     const isTargetMap = () => $gameMap && $gameMap.mapId() === MAP_ID;
@@ -264,7 +267,7 @@
         ev.refresh();
     }
 
-    function restoreRetryState() {
+    function restoreRetryState(midpoint = false) {
         const entrySnapshot = ensureEntrySnapshot();
         if (!entrySnapshot) return;
 
@@ -308,7 +311,14 @@
             window.ST3RollingRock.resetForRetry();
         }
 
+        if (midpoint === true) {
+            // Reuse the original transient reset, then restore only the confirmed
+            // rock victory and the hidden soldier2. No items are recreated.
+            window.ST3ChaseCore.restoreMidpointRetry();
+            window.ST3RollingRock.restoreStoppedRock();
+        }
         retryArmed = false;
+        midRetryArmed = false;
     }
 
     function deathOrRetryStateActive() {
@@ -514,6 +524,21 @@
         _Game_Map_setup.call(this, mapId);
     };
 
+    const _Game_Player_reserveTransfer = Game_Player.prototype.reserveTransfer;
+    Game_Player.prototype.reserveTransfer = function(mapId, x, y, d, fadeType) {
+        midRetryArmed = false;
+        const death = isTargetMap() && ($gameSwitches.value(120) ||
+            $gameSwitches.value(124) ||
+            $gameSelfSwitches.value(selfKey(1, "A")) ||
+            $gameSelfSwitches.value(selfKey(2, "A")));
+        if (death && mapId === MAP_ID && x === RETRY_X && y === RETRY_Y &&
+            window.ST3ChaseCore?.midCheckpointEnabled?.()) {
+            midRetryArmed = true;
+            return _Game_Player_reserveTransfer.call(this, mapId, MID_RETRY_X, MID_RETRY_Y, 8, fadeType);
+        }
+        return _Game_Player_reserveTransfer.apply(this, arguments);
+    };
+
     const _Game_Player_performTransfer = Game_Player.prototype.performTransfer;
     Game_Player.prototype.performTransfer = function() {
         const wasTransferring = this.isTransferring();
@@ -522,7 +547,7 @@
         const newX = this._newX;
         const newY = this._newY;
         const mapReload = !!this._needsMapReload;
-        if (mapReload) retryArmed = false;
+        if (mapReload) { retryArmed = false; midRetryArmed = false; }
 
         if (
             wasTransferring && !mapReload &&
@@ -555,6 +580,13 @@
             return;
         }
 
+        // 同一Map152の中間リトライ転送。元の死亡コモンイベントは継続。
+        if (midRetryArmed && this.x === MID_RETRY_X && this.y === MID_RETRY_Y) {
+            restoreOldCharmOnDeathRetry();
+            restoreRetryState(true);
+            return;
+        }
+
         // 同一Map152のリトライ転送。
         if (retryArmed && this.x === RETRY_X && this.y === RETRY_Y) {
             restoreOldCharmOnDeathRetry();
@@ -570,6 +602,7 @@
         _DataManager_extractSaveContents.call(this, contents);
         if (isTargetMap()) repairObtainedPlateFlag();
         retryArmed = false;
+        midRetryArmed = false;
         portalArrivalLock = null;
     };
 
@@ -581,6 +614,11 @@
             ensureEntrySnapshot();
         }
         _Scene_Map_onMapLoaded.call(this);
+        // Called with the correct $dataMap, including a version-change Map.setup.
+        // Only restore stationary actors, not the saved player or inventory.
+        if (isTargetMap() && window.ST3ChaseCore?.restoreMidpointActors?.()) {
+            window.ST3RollingRock.restoreStoppedRock();
+        }
     };
 
     PluginManager.registerCommand(PLUGIN_NAME, "RetryNow", restoreRetryState);

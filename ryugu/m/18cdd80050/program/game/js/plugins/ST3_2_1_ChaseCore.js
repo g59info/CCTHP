@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc ST3_2-1/2-2 兵士追跡基盤 v4.3 / Map152 難易度連動
+ * @plugindesc ST3_2-1/2-2 兵士追跡基盤 v4.4 / Map152 難易度別中間セーブ・リトライ
  * @author OpenAI
  *
  * @param SoldierSpeed
@@ -270,6 +270,8 @@
     const CHASE_SWITCH = 110;
 
     const SOLDIER1_CRUSHED_SWITCH = 122;
+    const ROCK_STOP_SWITCH = 121;
+    const PLAYER_CRUSHED_SWITCH = 124;
     const SOLDIER2_START_SWITCH = 125;
     const PIT_FALLING_SWITCH = 120;
     const SOLDIER2_CLEAR_SWITCH = 128;
@@ -605,10 +607,42 @@
         if ($gameSystem) $gameSystem[STAGE_SAVE_LOCK_KEY] = !!locked;
     }
 
+    // #0121 + #0122 are the saved proof of the real rock impact.
+    // Event023 also sets #0122 by itself: it must never create this checkpoint.
+    function midCheckpointReached() {
+        return isTargetMap() && $gameSwitches.value(ROCK_STOP_SWITCH) &&
+            $gameSwitches.value(SOLDIER1_CRUSHED_SWITCH);
+    }
+
+    function completedRun() {
+        return $gameSwitches.value(SOLDIER2_CLEAR_SWITCH) &&
+            $gameSwitches.value(FINAL_PIT_OPEN_SWITCH);
+    }
+
+    function midCheckpointEnabled() {
+        return midCheckpointReached() && !completedRun() && soldierProfile().relaxed;
+    }
+
+    function midExploration() {
+        return midCheckpointReached() && !completedRun() &&
+            !$gameSwitches.value(SOLDIER2_START_SWITCH);
+    }
+
     const _ST3_Game_System_isSaveEnabled = Game_System.prototype.isSaveEnabled;
     Game_System.prototype.isSaveEnabled = function() {
-        return _ST3_Game_System_isSaveEnabled.call(this) &&
-            !(isTargetMap() && this[STAGE_SAVE_LOCK_KEY] === true);
+        if (!_ST3_Game_System_isSaveEnabled.call(this)) return false;
+        if (!isTargetMap()) return true;
+        if (midCheckpointReached() && !completedRun()) {
+            return midCheckpointEnabled() && midExploration() &&
+                !$gameSwitches.value(PIT_FALLING_SWITCH) &&
+                !$gameSwitches.value(PLAYER_CRUSHED_SWITCH) &&
+                !$gameSelfSwitches.value(selfSwitchKey(SOLDIER1_ID, "A")) &&
+                !$gameSelfSwitches.value(selfSwitchKey(SOLDIER2_ID, "A")) &&
+                !$gamePlayer.isTransferring() && !$gamePlayer.isTransparent() &&
+                !$gameMap.isEventRunning() && !$gameMessage.isBusy() &&
+                !$gamePlayer.isMoveRouteForcing() && !($gameScreen?._shakeDuration > 0) && !($gameScreen?.shake?.());
+        }
+        return !(this[STAGE_SAVE_LOCK_KEY] === true);
     };
 
     // 旧セーブには専用フラグがないため、既存の保存状態から攻略中だけを判定する。
@@ -903,7 +937,11 @@
 
     window.ST3ChaseCore = Object.assign(window.ST3ChaseCore || {}, {
         resetForRetry: resetChaseState,
-        setStageSaveLocked
+        setStageSaveLocked,
+        midCheckpointReached,
+        midCheckpointEnabled,
+        restoreMidpointActors,
+        restoreMidpointRetry
     });
 
     // ---------------------------------------------------------------------
@@ -1017,6 +1055,50 @@
         event._st3S2State.debugLastDirection = 0;
     }
 
+    // Rebuild the non-serialized session state and the defeated/hidden actors.
+    // The saved player coordinate and inventory are not touched on a load.
+    function restoreMidpointActors() {
+        if (!midExploration()) return false;
+        const soldier = $gameMap.event(SOLDIER1_ID);
+        if (soldier) {
+            soldier.refresh();
+            soldier.locate(30, 7);
+            soldier.setThrough(true);
+            soldier.setTransparent(false); // page 5 has no image
+            soldier.setWalkAnime(false);
+            soldier.setStepAnime(false);
+            soldier.st3InitState();
+            if (soldier._st3State) soldier._st3State.thinking = false;
+        }
+        const second = $gameMap.event(SOLDIER2_ID);
+        if (second) second.refresh();
+        prepareSoldier2Wait();
+        previousSoldier1Crushed = true;
+        previousSoldier2Start = false;
+        playerStartSpeedApplied = true;
+        playerFast = false;
+        playerGoalSpeedApplied = false;
+        resetSoldier2FinaleState();
+        s2FrozenMeasure = null;
+        resetS2Measure();
+        // Keep underlying legacy lock true: switching to Hell never enables saves.
+        setStageSaveLocked(true);
+        return true;
+    }
+
+    function restoreMidpointRetry() {
+        if (!isTargetMap()) return false;
+        for (const id of [CHASE_SWITCH, ROCK_ACTIVE_SWITCH, ROCK_STOP_SWITCH,
+            SOLDIER1_CRUSHED_SWITCH, ROCK_PUSH_SWITCH]) $gameSwitches.setValue(id, true);
+        // The rock activation switch is already used; never rerun it.
+        $gameSelfSwitches.setValue(selfSwitchKey(17, "A"), true);
+        $gamePlayer.setMoveSpeed(clampMoveSpeed(PLAYER_START_SPEED));
+        $gamePlayer.setThrough(false);
+        $gamePlayer.setDirectionFix(false);
+        $gamePlayer.setDirection(8);
+        return restoreMidpointActors();
+    }
+
     function startSoldier2Chase() {
         if (!isTargetMap()) return;
         clearOldCharmStun();
@@ -1053,6 +1135,7 @@
 
         const start = $gameSwitches.value(SOLDIER2_START_SWITCH);
         if (start && !previousSoldier2Start) {
+            setStageSaveLocked(true);
             startSoldier2Chase();
         }
         previousSoldier2Start = start;
@@ -1062,7 +1145,7 @@
         if (!isTargetMap()) return;
 
         // Map152開始区間： (3,3) の初回通過だけ速度5。戻って再通過しても変更しない。
-        if (!playerStartSpeedApplied &&
+        if (!playerStartSpeedApplied && !midCheckpointReached() &&
             $gamePlayer.x === PLAYER_START_X &&
             $gamePlayer.y === PLAYER_START_Y) {
             $gamePlayer.setMoveSpeed(clampMoveSpeed(PLAYER_START_SPEED));
@@ -1825,7 +1908,7 @@
         if ($gameSwitches.value(PIT_FALLING_SWITCH)) return;
 
         const soldier1 = $gameMap.event(SOLDIER1_ID);
-        if ($gameSwitches.value(CHASE_SWITCH) &&
+        if ($gameSwitches.value(CHASE_SWITCH) && !midCheckpointReached() &&
             (!soldierProfile().relaxed || (!$gameSwitches.value(ROCK_PUSH_SWITCH) &&
             !$gameSwitches.value(ROCK_CRUSHED_SWITCH)))) {
             tryStartAdjacentCapture(soldier1, SOLDIER1_ID);
@@ -2278,6 +2361,16 @@
             resetSoldier2FinaleState();
             s2FrozenMeasure = null;
             resetS2Measure();
+        } else if (midExploration()) {
+            previousSoldier1Crushed = true;
+            previousSoldier2Start = false;
+            playerStartSpeedApplied = true;
+            playerFast = false;
+            playerGoalSpeedApplied = false;
+            resetSoldier2FinaleState();
+            s2FrozenMeasure = null;
+            resetS2Measure();
+            setStageSaveLocked(true);
         } else if (isTargetMap() && $gameSwitches.value(SOLDIER2_CLEAR_SWITCH) &&
             $gameSwitches.value(FINAL_PIT_OPEN_SWITCH)) {
             // A completed-stage save may be loaded without Map.setup. Never

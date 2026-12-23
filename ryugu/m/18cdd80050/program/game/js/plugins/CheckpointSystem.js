@@ -1,6 +1,6 @@
 /*:
  * @target MZ
- * @plugindesc v8.13 Session checkpoint / staged gameover presentation + checkpoint BGM/BGS
+ * @plugindesc v8.14 Session checkpoint / staged gameover presentation + checkpoint BGM/BGS
  * @author OpenAI
  *
  * @help
@@ -764,7 +764,62 @@
         this.updateCheckpointGameoverSequence();
     };
 
+    // Arena manual saves carry the original opening checkpoint separately.
+    // The checkpoint itself never contains another durable checkpoint.
+    const hasArenaRetry = () => {
+        const it = retrySnapshot?.map?._interpreter;
+        const cmd = it?._list?.[it._index];
+        return !!(retrySnapshot && retryCheckpointId === "ST1_ARENA" &&
+            retryMode === "normal" && retryRestoreCamera &&
+            retrySnapshot.map.mapId() === 119 && !retrySnapshot.switches.value(39) &&
+            it?._eventId === 9 && cmd?.code === 357 &&
+            cmd.parameters[0] === "CheckpointSystem" &&
+            cmd.parameters[1] === "setCheckpoint" &&
+            cmd.parameters[3]?.checkpointId === "ST1_ARENA");
+    };
+    const exportArenaRetry = () => {
+        if (!hasArenaRetry()) return null;
+        return { json: JsonEx.stringify(retrySnapshot), audio: retryAudio };
+    };
+    const importArenaRetry = record => {
+        try {
+            if (!record || typeof record.json !== "string") return false;
+            const c = JsonEx.parse(record.json);
+            const it = c.map?._interpreter;
+            const cmd = it?._list?.[it._index];
+            if (!(c.system instanceof Game_System) || !(c.map instanceof Game_Map) ||
+                !(c.player instanceof Game_Player) || !(c.party instanceof Game_Party) ||
+                !(c.switches instanceof Game_Switches) || !(c.variables instanceof Game_Variables) ||
+                c.map.mapId() !== 119 || c.switches.value(39) || c.switches.value(40) ||
+                it?._eventId !== 9 || cmd?.code !== 357 ||
+                cmd.parameters[0] !== "CheckpointSystem" ||
+                cmd.parameters[1] !== "setCheckpoint" ||
+                cmd.parameters[3]?.checkpointId !== "ST1_ARENA") return false;
+            // A change of mode applies to future retries too. Do not undo the
+            // selected difficulty or current save-slot ID on death.
+            c.system._mgsDifficultyId = $gameSystem._mgsDifficultyId;
+            c.system.setSavefileId($gameSystem.savefileId());
+            delete c._mgsArenaMidV1;
+            retrySnapshot = c;
+            retryAudio = record.audio ? {
+                bgm: copyTrack(record.audio.bgm), bgs: copyTrack(record.audio.bgs)
+            } : null;
+            captureInitialMapAudio = false;
+            retryMode = "normal";
+            retryCheckpointId = "ST1_ARENA";
+            retryRestoreCamera = true;
+            clearPendingTitleRetry();
+            return true;
+        } catch (error) {
+            console.warn("[CheckpointSystem] Invalid arena retry record.", error);
+            return false;
+        }
+    };
+
     window.CheckpointSystem = {
+        hasArenaRetry,
+        exportArenaRetry,
+        importArenaRetry,
         setCheckpoint: checkpointId => captureCurrentState(checkpointId),
         setCheckpointBeforeEvent: checkpointId => captureBeforeEventState(checkpointId),
         prepareTitleRetry: (switchId, checkpointId) =>
