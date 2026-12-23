@@ -56,7 +56,7 @@ footer{background:#fff;text-align:center;padding:30px 20px;font-size:13px;color:
 G59L.open(k,'g59-key',D.c).then(function(c){if(!c)return c;return c}).then(function(c){
 var v=c.videos.map(function(x,i){return '<div class="v"><iframe src="https://www.youtube.com/embed/'+encodeURIComponent(x[1])+'" title="'+x[0]+'" allowfullscreen loading="lazy"></iframe></div><p class="vt">'+(i+1)+'. '+x[0]+'</p>'}).join('');
 var pv='<div class="pv"><div class="v"><iframe src="https://www.youtube.com/embed/jLveNkSz_Wk" title="魔が差す ―真実\'―" allowfullscreen loading="lazy"></iframe></div><p class="vt">YouTubeプレミア公開　12月21日（月）21:00〜　<a href="https://www.youtube.com/watch?v=jLveNkSz_Wk" target="_blank" rel="noopener">YouTubeで開く（リマインダー設定）</a></p></div>';
-var share='https://twitter.com/intent/tweet?text='+encodeURIComponent(c.share)+'&url='+encodeURIComponent('https://tokyokasou.jp/g59/search/');
+var share='https://twitter.com/intent/tweet?text='+encodeURIComponent(c.share)+'&url='+encodeURIComponent('https://tokyokasou.jp/g59/search/?ref=clear');
 document.getElementById('w').innerHTML='<p class="pdate">2026.12.21 (Mon)</p><h1 class="ptitle">【ご報告】甘噛こんこんについて</h1><p>'+c.msg+'</p>'+v+'<p class="big">'+c.next+'</p>'+pv+(c.book?'<p style="text-align:center"><a href="'+c.book+'">原作ブックはこちら</a></p>':'')+'<p style="text-align:center"><a class="sh" href="'+share+'" target="_blank" rel="noopener">Xでシェアする</a></p><p class="fnote">※当ニュースは全てフィクションとなります。実際の人物、事件、団体とは一切関係はございません。</p>';
 }).catch(function(){});})();
 </script></body></html>
