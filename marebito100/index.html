@@ -377,6 +377,7 @@ document.getElementById('pvb').addEventListener('click',function(){var d=documen
 .tbl div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
 .tbl dt{color:var(--mute);font-size:14px;letter-spacing:.08em;padding-top:2px}
 .tbl dd{margin:0}
+.hrs{display:block;margin-top:6px;font-size:14px;line-height:1.75;padding-left:1em;text-indent:-1em}
 #info .map img{width:100%;border:1px solid var(--line)}
 #info .map p{font-size:13px;color:var(--mute);margin:8px 0 0}
 @media(max-width:860px){#info .grid{grid-template-columns:minmax(0,1fr)}.tbl div{grid-template-columns:minmax(0,1fr);gap:2px}}
@@ -391,7 +392,7 @@ document.getElementById('pvb').addEventListener('click',function(){var d=documen
 <div><dt>会期</dt><dd>2026年12月26日<wbr>（土）〜2027年1月31日<wbr>（日）</dd></div>
 <div><dt>会場</dt><dd>キャナルシティ博多</dd></div>
 <div><dt>受付</dt><dd>VR BASE TOKYO 福岡店（センターウォーク4F）</dd></div>
-<div><dt>プレイ時間</dt><dd>制限時間なし。<wbr>プレイ可能時間は<wbr>VR BASE TOKYOの<wbr>営業時間<wbr>（10:00〜21:00／<wbr>最終受付20:30）に<wbr>準じます。</dd></div>
+<div><dt>プレイ時間</dt><dd>制限時間なし。<wbr>プレイ可能時間は<wbr>VR BASE TOKYOの<wbr>営業時間<wbr>（10:00〜21:00／<wbr>最終受付20:30）に<wbr>準じます。<span class="hrs">※12月31日（木）は<wbr>19:00まで<wbr>（最終受付18:30）</span><span class="hrs">※1月31日（日・<wbr>最終日）は<wbr>14:00で<wbr>営業終了<wbr>（最終受付12:00）。<wbr>14:00を<wbr>過ぎると、<wbr>途中の<wbr>方も<wbr>続きを<wbr>遊べなくなります。<wbr>お時間に<wbr>余裕を<wbr>もって<wbr>お越しください。</span></dd></div>
 <div><dt>参加費</dt><dd>2,900円<wbr>（VR体験2回つき：<wbr>青鬼VR、<wbr>ウルトラ逆バンジー）</dd></div>
 <div><dt>セットプラン</dt><dd>6,900円<wbr>（謎解き＋VR BASE TOKYO遊び放題／1,000円引き）<br>※WEB販売限定</dd></div>
 <div><dt>クリア特典</dt><dd>マヨイガ生還成功カード<wbr>（名刺サイズ。<wbr>裏の<wbr>QRコードから<wbr>後日談を<wbr>公開予定）<br>VR BASE TOKYO<wbr>「遊び放題」が<wbr>3,000円に<wbr>なる<wbr>優待券<wbr>（2,000円引き）<br>※次回の<wbr>ご来店から<wbr>利用可／ご本人のみ<wbr>／有効期限 2027年3月31日</dd></div>
@@ -520,7 +521,7 @@ if(!navigator.share)mo.parentNode.hidden=true;else mo.addEventListener('click',(
 <ul>
 <li>本<wbr>イベントは<wbr>ご自身の<wbr>スマートフォン等を<wbr>使用し、<wbr>商業施設内を<wbr>散策しながら<wbr>謎を<wbr>解いていただく<wbr>イベントです。<wbr>（通信費は<wbr>お客様の<wbr>ご負担と<wbr>なります）<wbr>端末の<wbr>バッテリー残量には<wbr>十分に<wbr>お気を<wbr>付けください。</li>
 <li>イベントの<wbr>特性上、<wbr>ホラー要素や<wbr>不快感を<wbr>生じさせる<wbr>可能性の<wbr>ある<wbr>表現が<wbr>ございます。</li>
-<li>本<wbr>イベントに<wbr>制限時間、<wbr>人数制限は<wbr>ございませんが、<wbr>プレイ可能時間は<wbr>VR BASE TOKYOの<wbr>営業時間<wbr>（10:00〜21:00／<wbr>最終受付20:30）に<wbr>準じます。</li>
+<li>本<wbr>イベントに<wbr>制限時間、<wbr>人数制限は<wbr>ございませんが、<wbr>プレイ可能時間は<wbr>VR BASE TOKYOの<wbr>営業時間<wbr>（10:00〜21:00／<wbr>最終受付20:30）に<wbr>準じます。<span class="hrs">※12月31日（木）は<wbr>19:00まで<wbr>（最終受付18:30）</span><span class="hrs">※1月31日（日・<wbr>最終日）は<wbr>14:00で<wbr>営業終了<wbr>（最終受付12:00）。<wbr>14:00を<wbr>過ぎると、<wbr>途中の<wbr>方も<wbr>続きを<wbr>遊べなくなります。<wbr>お時間に<wbr>余裕を<wbr>もって<wbr>お越しください。</span></li>
 <li>イベント中に<wbr>指示が<wbr>ある<wbr>場合を<wbr>除き、<wbr>展示物には<wbr>触れないでください。<wbr>また、<wbr>指示に<wbr>従って<wbr>展示物に<wbr>触れた<wbr>場合、<wbr>その<wbr>場を<wbr>離れる<wbr>前に<wbr>必ず<wbr>展示を<wbr>元の<wbr>状態に<wbr>戻してください。</li>
 <li>VR BASE TOKYOや<wbr>その<wbr>他各店舗の<wbr>スタッフは<wbr>謎の<wbr>答えや<wbr>ヒントを<wbr>知りません。<wbr>ゲームサイト内の<wbr>ヒントページを<wbr>ご利用ください。</li>
 <li>以下の<wbr>行為は、<wbr>施設を<wbr>利用する<wbr>周囲の<wbr>方の<wbr>迷惑に<wbr>なりますので<wbr>おやめください。<ul><li>地面や<wbr>階段に<wbr>座り込んで<wbr>謎を<wbr>解く<wbr>行為</li><li>通路の<wbr>中央で<wbr>立ち止まって<wbr>謎を<wbr>解く<wbr>行為</li><li>歩きながら<wbr>謎を<wbr>解く、<wbr>あるいは<wbr>スマートフォンを<wbr>操作する<wbr>行為</li><li>謎の<wbr>答えや<wbr>ヒントを<wbr>大きな<wbr>声で<wbr>読み上げる<wbr>行為</li></ul></li>
@@ -529,6 +530,7 @@ if(!navigator.share)mo.parentNode.hidden=true;else mo.addEventListener('click',(
 <li>イベント中の<wbr>事故・盗難などに<wbr>ついて、<wbr>主催者は<wbr>一切の<wbr>責任を<wbr>負いかねます。</li>
 <li>通信費を<wbr>除き、<wbr>イベントの<wbr>進行に<wbr>際して<wbr>追加料金の<wbr>支払いは<wbr>発生しません。</li>
 <li>本<wbr>イベントは<wbr>ネタバレ禁止です。<wbr>謎解き<wbr>およびゲームサイトの<wbr>内容、<wbr>配布物等の<wbr>公開・譲渡・転売は<wbr>固く<wbr>お断りいたします。</li>
+<li>クリア後に<wbr>表示される<wbr>「生還しました！」の<wbr>画像は、<wbr>SNSへの<wbr>投稿を<wbr>歓迎します。</li>
 <li>展示物の<wbr>一部は<wbr>写真の<wbr>撮影・SNSへの<wbr>アップロードが<wbr>認められていますが、<wbr>他の<wbr>お客様や<wbr>ネタバレ情報の<wbr>映り込みには<wbr>十分に<wbr>ご配慮ください。</li>
 </ul>
 </div>
@@ -550,14 +552,17 @@ if(!navigator.share)mo.parentNode.hidden=true;else mo.addEventListener('click',(
 <span class="tag">FAQ</span>
 <h2 class="h2">よくある質問</h2>
 <div class="list">
-<details><summary>制限時間は<wbr>ありますか？</summary><p>ありません。<wbr>プレイ可能時間は<wbr>VR BASE TOKYOの<wbr>営業時間<wbr>（10:00〜21:00／<wbr>最終受付20:30）に<wbr>準じます。</p></details>
-<details><summary>何人で<wbr>参加できますか？</summary><p>人数制限は<wbr>ありません。</p></details>
+<details><summary>制限時間は<wbr>ありますか？</summary><p>ありません。<wbr>プレイ可能時間は<wbr>VR BASE TOKYOの<wbr>営業時間<wbr>（10:00〜21:00／<wbr>最終受付20:30）に<wbr>準じます。<wbr>12月31日と<wbr>1月31日は<wbr>営業時間が<wbr>短く<wbr>なります。<wbr>くわしくは<wbr><a href="#info">開催概要</a>を<wbr>ご覧ください。</p></details>
+<details><summary>どのくらい<wbr>時間が<wbr>かかりますか？</summary><p>約60〜120分が<wbr>目安です。</p></details>
+<details><summary>途中で<wbr>やめて、<wbr>別の<wbr>日に<wbr>続きを<wbr>遊べますか？</summary><p>会期中で<wbr>あれば、<wbr>別の<wbr>日に<wbr>続きから<wbr>遊べます。<wbr>進み<wbr>具合は<wbr>お使いの<wbr>端末に<wbr>保存されるので、<wbr>同じ<wbr>スマートフォンの<wbr>同じ<wbr>ブラウザで<wbr>開いてください。<wbr>ブラウザの<wbr>データを<wbr>消すと、<wbr>最初からに<wbr>なります。</p></details>
+<details><summary>何人で<wbr>参加できますか？</summary><p>人数制限は<wbr>ありません。<wbr>謎解きキットは<wbr>1人に<wbr>つき<wbr>1つ<wbr>必要です。</p></details>
 <details><summary>スマートフォンは<wbr>必要ですか？</summary><p>必要です。<wbr>ご自身の<wbr>スマートフォン等で<wbr>ゲームサイトに<wbr>アクセスして<wbr>遊びます。<wbr>通信費は<wbr>お客様の<wbr>ご負担と<wbr>なります。</p></details>
 <details><summary>わからない<wbr>謎が<wbr>あったら？</summary><p>ゲームサイト内の<wbr>ヒントページを<wbr>ご覧ください。<wbr>VR BASE TOKYOや<wbr>各店舗の<wbr>スタッフは、<wbr>謎の<wbr>答えや<wbr>ヒントを<wbr>知りません。</p></details>
 <details><summary>写真を<wbr>撮っても<wbr>いいですか？</summary><p>展示物の<wbr>一部は、<wbr>写真の<wbr>撮影・SNSへの<wbr>アップロードが<wbr>認められています。<wbr>他の<wbr>お客様や<wbr>ネタバレ情報の<wbr>映り込みには<wbr>十分に<wbr>ご配慮ください。</p></details>
 <details><summary>怖い<wbr>表現は<wbr>ありますか？</summary><p>イベントの<wbr>特性上、<wbr>ホラー要素や<wbr>不快感を<wbr>生じさせる<wbr>可能性の<wbr>ある<wbr>表現が<wbr>あります。</p></details>
 <details><summary>謎解きキットを<wbr>なくしてしまいました。</summary><p>キットの<wbr>内容物は<wbr>再発行できません。<wbr>紛失に<wbr>お気を<wbr>付けください。</p></details>
 <details><summary>展示物が<wbr>壊れていたり、<wbr>倒れていたりしたら？</summary><p>展示物には<wbr>触れずに、<wbr>VR BASE TOKYO 福岡店<wbr>（センターウォーク4F）の<wbr>受付まで<wbr>お知らせください。<wbr>そのまま<wbr>謎解きを<wbr>続けられるよう、<wbr>スタッフが<wbr>ご案内します。</p></details>
+<details><summary>チケットの<wbr>キャンセルは<wbr>できますか？</summary><p>ESCAPE.iDで<wbr>ご購入の<wbr>場合、<wbr>購入後の<wbr>キャンセル・払い戻しは<wbr>できません。<wbr>アソビュー！で<wbr>ご購入の<wbr>場合は、<wbr>販売ページの<wbr>ご案内を<wbr>ご確認ください。</p></details>
 </div>
 </div>
 </section>
